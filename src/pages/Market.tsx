@@ -65,9 +65,10 @@ const Market = () => {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
-  const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString("en-GB", { hour12: false }));
-  const token = localStorage.getItem('app_jwt');
   const {  app_locale, order_type, app_colors } = getConfig();
+
+  const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
+  const token = localStorage.getItem('app_jwt');
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
 
@@ -85,8 +86,10 @@ const Market = () => {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['market'],
     queryFn: fetchMarket,
+    //cacheTime: 30 * 60 * 1000,
+    staleTime: Infinity,
     cacheTime: 0,           // 🔥 Disable cache
-    staleTime: 0,           // 🔥 Always considered stale
+    //staleTime: 0,           // 🔥 Always considered stale
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     enabled: !!user
@@ -94,7 +97,7 @@ const Market = () => {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString("en-GB", { hour12: false }));
+      setCurrentTime(new Date().toLocaleTimeString(app_locale, { hour12: false }));
     }, 1000);
     return () => clearInterval(interval);
   }, []);

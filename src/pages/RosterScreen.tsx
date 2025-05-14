@@ -117,8 +117,8 @@ const RosterScreen = () => {
     queryFn: fetchRoster,
     //cacheTime: 30 * 60 * 1000,
     //staleTime: Infinity,
-    cacheTime: 0,           // 🔥 Disable cache
-    staleTime: 0,           // 🔥 Always considered stale
+    cacheTime: 0,           // Disable cache
+    staleTime: 60 * 1000,           // 1min stale , 0 means Always considered stale
     enabled: !!user
   });
 

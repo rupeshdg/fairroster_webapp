@@ -5,21 +5,14 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
+import TradeDialog  from '../components/Dialog/TradeDialog'
+import RepoDialog  from '../components/Dialog/RepoDialog'
+import BidDialog from '../components/Dialog/BidDialog'
 
-
-interface Player {
-  player_id : string,
-  player_key : string,
-  name : string,
-  player_team : string,
-  player_team_full: string,
-  position : string,
-  primary_position: string,
-  selected_position: string,
-  position_type: string,
-  player_profile_url : string,
-  headshots: string,
-  points : string  
+interface BidInfo {
+  bidder_team : string,
+  bid_price : number,
+  bid_at : string
 };
 
 interface LeagueInfo {
@@ -32,22 +25,19 @@ interface OrderInfo {
   order_id: number,
   order_type: string, 
   orderby_type: string,
-  orderby_id: string,
-  order_status: string,   
-  team_abbr: string,
+  player_team_abbr: string,
   player_name: string,
   player_id : number,
+  player_fsrteam_id: number,
   ask_price: number,
-  best_bid: number,  
   bid_count: number,
-  last_bid_at: string,
   offer_duration: string,
   start_date: string, 
   end_date: string, 
   order_expiry: string,  
   ordered_at : string,
   is_on_team : boolean,
-  player_info: Player
+  bid_list : BidInfo
 }
 
 interface MarketList {
@@ -57,32 +47,61 @@ interface MarketList {
   ]
 }
 
-const BidList = () => {
+const BidListScreen = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
-  const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString("en-GB", { hour12: false }));
-  const token = localStorage.getItem('app_jwt');
   const {  app_locale, order_type, app_colors } = getConfig();
+
+  const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
+  const token = localStorage.getItem('app_jwt');
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
+  //receive s state
+  const order = location.state?.order;
 
-
-  const fetchMarket = async () => {
+  const [showTradeModal, setShowTradeModal] = useState(false);
+  const [showRepoModal, setShowRepoModal] = useState(false);
+  const [showBidModal, setShowBidModal] = useState(false);
+  
+  const fetchBids = async () => {
     const apiHeader = getApiHeader();
-    if (!apiHeader.token) throw new Error("Missing JWT token");
-    const res = await fetch(`${getApiBaseURL()}/auth/user/cbids?token=${apiHeader.token}`, {
+
+    if (!apiHeader.token) {
+      throw new Error("Missing JWT token");
+    }
+
+    // Defensive checks
+    if (!order?.order_id || !order?.order_type) {
+      console.warn("Invalid order object:", order);
+      throw new Error("Missing order ID or type");
+    }
+
+    const params = new URLSearchParams({
+      token: apiHeader.token,
+      order_id: order.order_id.toString(),
+      order_type: order.order_type
+    });
+
+    const res = await fetch(`${getApiBaseURL()}/auth/user/cbids?${params.toString()}`, {
       headers: apiHeader.header,
     });
-    if (!res.ok) throw new Error(`Failed to fetch market: ${res.status}`);
-    return (await res.json()).market_orders;
+
+    if (!res.ok) {
+      throw new Error(`Failed to fetch bids: ${res.status}`);
+    }
+   
+    const result = await res.json();
+    console.log("cbids result:", result.order_bidlist);
+   
+    return result.order_bidlist;
   };
 
+
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['market'],
-    queryFn: fetchMarket,
+    queryKey: ['bidlist'],
+    queryFn: fetchBids,
     cacheTime: 0,           // 🔥 Disable cache
     staleTime: 0,           // 🔥 Always considered stale
     refetchOnMount: true,
@@ -92,7 +111,7 @@ const BidList = () => {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString("en-GB", { hour12: false }));
+      setCurrentTime(new Date().toLocaleTimeString(app_locale, { hour12: false }));
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -107,7 +126,7 @@ const BidList = () => {
           const decoded: any = jwtDecode(token);
           localStorage.setItem('app_jwt', token);
           setUser(decoded);
-          navigate('/market', { replace: true });
+          navigate('/roster', { replace: true });
         } catch (err) {
           console.error('Invalid token in URL:', err);
           navigate('/', { replace: true });
@@ -133,105 +152,217 @@ const BidList = () => {
     handleToken();
   }, [location.search, setUser, navigate]);
 
-  const handlePlayerClick = (order: OrderInfo) => {
-    if ( order.is_on_team) {
-      navigate(`/bids/${order.order_id}`, { state: { order } });
-    }
-    else {
-      const player = order.player_info;
-      navigate(`/player/${order.player_id}`, { state: { player } });
-    }
-  };
-
-  const handleCheckboxChange = (type: string) => {
-    setSelectedTypes((prev) => prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]);
-  };
 
   if (loading || !data) {
-    return <div className="p-4 text-center text-gray-500">Loading market...</div>;
+    return <div className="p-4 text-center text-gray-500">Loading bids...</div>;
   }
 
-  const league = data.league_info;
-  const orderList = data.order_list;
-  const filteredOrders = orderList.filter((order) => selectedTypes.includes(order.order_type));
+  const orderInfo = data.order_info;
+  const bidList = orderInfo.bid_list;
+
+  const renderContent = () => {
+    //Player vs PLayer
+    //Player vs Cash
+    //Outright
+    //console.log("renderContent.order : ", order)
+      if (!order.is_on_team && order ) {
+        if ( order.order_type === order_type.player_vs_player ) {
+          return (
+            <div className="flex justify-center gap-4 mt-6">
+              <button 
+                onClick={() => setShowBidModal(true)}
+                className="bg-orange-500 text-white px-6 py-2 rounded">
+                Offer Player
+              </button>
+              {showBidModal && (
+                  <BidDialog
+                    onClose={() => setShowBidModal(false)}
+                    order={order}
+                  />
+                )}
+            </div>
+          );
+        }
+        else {
+          return (
+            <div className="flex justify-center gap-4 mt-6">
+              <button 
+                onClick={() => setShowBidModal(true)}
+                className="bg-orange-500 text-white px-6 py-2 rounded">
+                Submit Bid
+              </button>
+              {showBidModal && (
+                  <BidDialog
+                    onClose={() => setShowBidModal(false)}
+                    order={order}
+                  />
+                )}
+            </div>
+          );
+        }      
+      }
+      else {
+          return (
+           <div className="px-4 py-3 bg-white shadow-md">
+            <div className="flex justify-center gap-4">
+              <button 
+                onClick={() => setShowBidModal(true)}
+                className="bg-orange-500 text-white px-6 py-2 rounded"
+              >
+                Take Player Off Market
+              </button>
+            </div>
+            {showBidModal && (
+              <BidDialog
+                onClose={() => setShowBidModal(false)}
+                order={order}
+              />
+            )}
+          </div>
+          );
+        }            
+  }
 
   return (
-    <div className="flex flex-col min-h-screen bg-white px-0 sm:px-2">
-      <div className="text-center p-0">
-        <div className="flex flex-col items-center w-full">
-          <h1 className="text-xl font-semibold text-blue-600 text-center">Market</h1>
-        </div>
-        <div className="mt-1 flex justify-center gap-8 sm:gap-8 text-xs xs:text-xs text-gray-700">
-          <span className="text-purple-600">League : {league.name}</span>
-          <span className="text-purple-600">Commissioner : {league.manager}</span>
-          <span className="text-purple-600">Season : {league.season}</span>
-        </div>
-        <div className="mt-2 flex flex-wrap justify-center gap-4 text-xs sm:text-sm text-blue-700">
-          <label className="flex items-center gap-1">
-            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_cash)} onChange={() => handleCheckboxChange(order_type.player_vs_cash)} /> Player vs Cash
-          </label>
-          <label className="flex items-center gap-1">
-            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_player)} onChange={() => handleCheckboxChange(order_type.player_vs_player)} /> Player Swap
-          </label>
-          <label className="flex items-center gap-1">
-            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.outright)} onChange={() => handleCheckboxChange(order_type.outright)} /> Outright
-          </label>
-        </div>
-      </div>
+    <div className="flex flex-col min-h-screen">
+      <div className="flex-1 overflow-y-auto bg-white px-2 py-2">
+        <div className="text-center p-0">
+          <div className="flex flex-col items-center w-full">
+            <h1 className="text-xl font-semibold text-blue-600 text-center">Active Bids</h1>
+          </div>
+          {orderInfo && (
+            <div
+              className={`mt-4 mb-2 grid ${
+                orderInfo.order_type !== order_type.outright ? 'grid-cols-5' : 'grid-cols-4'
+              } gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}
+            >
+              <div>
+                <div className="font-bold text-gray-600">Team</div>
+                <div className="text-gray-600">{orderInfo.player_team_abbr}</div>
+              </div>
 
-      <div className="overflow-x-auto">
-        <table className="min-w-full mt-2 table-auto border-collapse text-xs sm:text-sm">
-          <thead className="bg-teal-100">
-            <tr className="text-left">
-              <th className="p-1 whitespace">Team</th>
-              <th className="p-1 whitespace">Name</th>
-              <th className="p-1 whitespace">Duration</th>
-              <th className="p-1 whitespace">Ask</th>
-              <th className="p-1 whitespace">Best Bid</th>
-              <th className="p-1 whitespace"># Bids</th>
-              <th className="p-1 whitespace">Bid Time</th> 
-              <th className="p-1 whitespace">Expiry</th>              
-            </tr>
-          </thead>
-          <tbody>
-            {filteredOrders.map((order: OrderInfo, index: number) => 
-            {
-              const isOnTeam = order.is_on_team === true;
-              return (
-              <tr 
-                key={index} 
-                className={`border-t ${
-                    isOnTeam
-                      ? `cursor-not-allowed`
-                      : 'cursor-pointer hover:bg-gray-100'
-                  }`}
-                  style={isOnTeam ? { backgroundColor: app_colors.is_on_market } : {}}
-                  onClick={() => isMobile && handlePlayerClick(order)}
-                  onDoubleClick={() => !isMobile && handlePlayerClick(order)}
-              >
-                <td className="p-1 break-words">{order.team_abbr.toUpperCase()}</td>
-                <td className="p-1">{order.player_name}</td>
-                <td className="p-1">{order.offer_duration!=='0' ? order.offer_duration : '--'}</td>
-                <td className="p-1">{order.ask_price}</td>
-                <td className="p-1">{order?.best_bid || '--'}</td>
-                <td className="p-1">{order?.bid_count || '--'}</td>
-                <td className="p-1">{order?.last_bid_at || '--'}</td>
-                <td className="p-1">
-                  {order?.order_expiry ? new Date(order.order_expiry).toLocaleString(app_locale, {
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false,
-                  }).replace(',', '-').replace(' ', '') : null}
-                </td>
+              <div>
+                <div className="font-bold text-gray-600">Player</div>
+                <div className="text-gray-600">{orderInfo.player_name}</div>
+              </div>
+
+              {orderInfo.order_type !== order_type.outright && (
+                <div>
+                  <div className="font-bold text-gray-600">Period</div>
+                  <div className="text-gray-600">{orderInfo.offer_duration}</div>
+                </div>
+              )}
+
+              <div>
+                <div className="font-bold text-gray-600">Ask Price</div>
+                <div className="text-gray-600">{orderInfo.ask_price}</div>
+              </div>
+
+              <div>
+                <div className="font-bold text-gray-600">Expires at</div>
+                <div className="text-gray-600">
+                  {orderInfo?.order_expiry
+                    ? (() => {
+                        try {
+                          const [dateTimePart] = orderInfo.order_expiry.split(/ [A-Z]{3,4}$/);
+                          const [datePart, timePart] = dateTimePart.split(' ');
+                          const [month, day, year] = datePart.split('-');
+                          const isoString = `${year}-${month}-${day}T${timePart}`;
+                          const parsedDate = new Date(isoString);
+
+                          if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+
+                          return parsedDate
+                            .toLocaleString(app_locale, {
+                              month: '2-digit',
+                              day: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              hour12: false,
+                            })
+                            .replace(',', '-')
+                            .replace(' ', '');
+                        } catch (err) {
+                          return 'Invalid Date';
+                        }
+                      })()
+                    : null}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full mt-2 table-auto border-collapse text-xs sm:text-sm">
+            <thead className="bg-teal-100">
+              <tr className="text-left">
+                <th className="p-1 whitespace">Time</th>
+                <th className="p-1 whitespace">Bidding Team</th>
+                <th className="p-1 whitespace">Bid</th>              
               </tr>
-            )})}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {[...bidList]
+                .sort((a, b) => {
+                  const parseDate = (str) => {
+                    if (!str) return 0;
+                    try {
+                      const [dateTimePart] = str.split(/ [A-Z]{3,4}$/);
+                      const [datePart, timePart] = dateTimePart.split(' ');
+                      const [month, day, year] = datePart.split('-');
+                      const isoString = `${year}-${month}-${day}T${timePart}`;
+                      return new Date(isoString).getTime() || 0;
+                    } catch {
+                      return 0;
+                    }
+                  };
+                  return parseDate(b.bid_at) - parseDate(a.bid_at); // descending
+                })
+                .map((bid: BidInfo, index: number) => {
+                  return (
+                    <tr key={index}>
+                      <td className="p-1">
+                        {bid?.bid_at
+                          ? (() => {
+                              try {
+                                const [dateTimePart] = bid.bid_at.split(/ [A-Z]{3,4}$/);
+                                const [datePart, timePart] = dateTimePart.split(' ');
+                                const [month, day, year] = datePart.split('-');
+                                const isoString = `${year}-${month}-${day}T${timePart}`;
+                                const parsedDate = new Date(isoString);
+                                if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+
+                                return parsedDate
+                                  .toLocaleString(app_locale, {
+                                    month: '2-digit',
+                                    day: '2-digit',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    hour12: false,
+                                  })
+                                  .replace(',', '-')
+                                  .replace(' ', '');
+                              } catch {
+                                return 'Invalid Date';
+                              }
+                            })()
+                          : null}
+                      </td>
+                      <td className="p-1 break-words">{bid.bidder_team.toUpperCase()}</td>
+                      <td className="p-1">{bid.bid_price}</td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+      <div>
+          {renderContent()}
+      </div>
       </div>
     </div>
   );
 };
 
-export default BidList;
+export default BidListScreen;

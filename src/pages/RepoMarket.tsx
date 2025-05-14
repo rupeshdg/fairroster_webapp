@@ -65,9 +65,10 @@ const Market = () => {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
-  const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString("en-GB", { hour12: false }));
-  const token = localStorage.getItem('app_jwt');
   const {  app_locale, order_type, app_colors } = getConfig();
+
+  const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
+  const token = localStorage.getItem('app_jwt');
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
 
@@ -94,7 +95,7 @@ const Market = () => {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString("en-GB", { hour12: false }));
+      setCurrentTime(new Date().toLocaleTimeString(app_locale, { hour12: false }));
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -208,7 +209,7 @@ const Market = () => {
               <th className="p-1 whitespace">Ask</th>
               <th className="p-1 whitespace">#Bids</th>
               {/*<th className="p-1 whitespace">Bid Time</th> */}
-              <th className="p-1 whitespace">Expiry</th>              
+              <th className="p-1 whitespace">Expires</th>              
             </tr>
           </thead>
           <tbody>
