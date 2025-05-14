@@ -1,0 +1,160 @@
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState  } from 'react';
+import TradeDialog  from '../components/Dialog/TradeDialog'
+import RepoDialog  from '../components/Dialog/RepoDialog'
+import BidDialog from '../components/Dialog/BidDialog'
+import { getConfig } from '../Utils/config'
+
+const PlayerProfileScreen = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { player_id } = useParams();
+  //const player = location.state?.player;
+  // Handle both types of payloads
+  const player = location.state?.player || location.state?.order?.player_info;
+  const order = location.state?.order;
+  const [showTradeModal, setShowTradeModal] = useState(false);
+  const [showRepoModal, setShowRepoModal] = useState(false);
+  const [showBidModal, setShowBidModal] = useState(false);
+  const [askPrice, setAskPrice] = useState('');
+  const [expiryDate, setExpiryDate] = useState<Date | null>(null);
+  const {  order_type } = getConfig();
+
+  useEffect(() => {
+    if (!player) {
+      console.warn('No player data found in route state');
+      navigate('/roster');
+    }
+  }, [player, navigate]);
+
+  if (!player) return null;
+
+  const renderContent = () => {
+    //Player vs PLayer
+    //Player vs Cash
+    //Outright
+      //console.log("renderContent.order : ", order)
+      if (player.is_accepting_bid && order ) {
+        if ( order.order_type === order_type.player_vs_player ) {
+          return (
+            <div className="flex justify-center gap-4 mt-6">
+              <button 
+                onClick={() => setShowBidModal(true)}
+                className="bg-orange-500 text-white px-6 py-2 rounded">
+                Offer Player
+              </button>
+              {showBidModal && (
+                  <BidDialog
+                    onClose={() => setShowBidModal(false)}
+                    order={order}
+                  />
+                )}
+            </div>
+          );
+        }
+        else {
+          return (
+            <div className="flex justify-center gap-4 mt-6">
+              <button 
+                onClick={() => setShowBidModal(true)}
+                className="bg-orange-500 text-white px-6 py-2 rounded">
+                Submit Bid
+              </button>
+              {showBidModal && (
+                  <BidDialog
+                    onClose={() => setShowBidModal(false)}
+                    order={order}
+                  />
+                )}
+            </div>
+          );
+        }      
+      }
+      return (
+        <div className="flex justify-center gap-4 mt-6">        
+          <>
+            <button
+              onClick={() => setShowTradeModal(true)}
+              className="bg-blue-600 text-white px-4 py-2 rounded"
+            >
+              Trade
+            </button>
+            {showTradeModal && (
+              <TradeDialog
+                onClose={() => setShowTradeModal(false)}
+                player={player}
+              />
+            )}
+
+            <button
+              onClick={() => setShowRepoModal(true)}
+              className="bg-green-600 text-white px-4 py-2 rounded"
+            >
+              Lend
+            </button>
+            {showRepoModal && (
+              <RepoDialog
+                onClose={() => setShowRepoModal(false)}
+                player={player}
+              />
+            )}
+          </>
+        </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col items-center p-4 bg-white min-h-screen">
+      <h1 className="text-xl font-bold mb-2">{player.name}</h1>
+      {/* Opens in new tab  
+        <a href={player.player_profile_url} target="_blank" rel="noopener noreferrer">
+        <img
+            src={player.headshots || 'https://via.placeholder.com/100'}
+            alt={`${player.name} headshot`}
+            className="w-24 h-24 rounded-full border mb-4 hover:opacity-80 transition-opacity"
+        />
+        </a>
+      */}
+       {/* Opens in new window with 3/4 size  */}
+        <img
+            src={player.headshots || 'https://via.placeholder.com/100'}
+            alt={`${player.name} headshot`}
+            className="w-24 h-24 rounded-full border mb-4 hover:cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => {
+                const width = window.innerWidth * 0.75;
+                const height = window.innerHeight * 0.75;
+                const left = window.innerWidth * 0.125;
+                const top = window.innerHeight * 0.125;
+
+                window.open(
+                player.player_profile_url,
+                '_blank',
+                `width=${width},height=${height},top=${top},left=${left},resizable,scrollbars`
+                );
+            }}
+        />
+        <table className="table-auto border w-full max-w-md">
+            <tbody>
+            {/*
+            <tr><td className="bg-blue-200 p-2 font-semibold">Name</td><td className="p-2 text-blue-600 underline"><a href={player.player_profile_url} target="_blank" rel="noreferrer">{player.name}</a></td></tr>
+            */}
+            <tr><td className="bg-blue-200 p-2 font-semibold">Name</td><td className="p-2">{player.name}</td></tr>
+            <tr><td className="bg-blue-200 p-2 font-semibold">Team</td><td className="p-2">{player.player_team_full}</td></tr>
+            <tr><td className="bg-blue-200 p-2 font-semibold">Position</td><td className="p-2">{player.position}</td></tr>
+            <tr><td className="bg-blue-200 p-2 font-semibold">Primary Position</td><td className="p-2">{player.primary_position}</td></tr>
+            <tr><td className="bg-blue-200 p-2 font-semibold">Position Type</td><td className="p-2">{player.position_type}</td></tr>
+            <tr><td className="bg-blue-200 p-2 font-semibold">Jersey Number</td><td className="p-2">{player.uniform_number}</td></tr>
+            <tr><td className="bg-blue-200 p-2 font-semibold">Game Points</td><td className="p-2">{player.points}</td></tr>
+            </tbody>
+        </table>
+        
+        <div>
+          {renderContent()}
+        </div>
+       
+    </div>
+    
+  );
+};
+
+export default PlayerProfileScreen;

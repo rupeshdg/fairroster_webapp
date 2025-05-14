@@ -1,0 +1,19 @@
+{
+    "apiBaseUrl": "https://api.example.com",
+    "env": "devlopment",
+    "order_on_market": 3,
+    "order_expiry_time": "23:59",
+    "app_locale": "en-US",
+    "order_type" :{
+        "player_vs_cash": "pvc",
+        "player_vs_player": "pvp",
+        "outright" : "outright"
+    },
+    "orderby_type" :{
+        "owner": "owner",
+        "nonowner": "nonowner"
+    },
+    "app_colors" :{
+        "is_on_market": "#FFE6CC"
+    }    
+}
