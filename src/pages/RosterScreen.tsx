@@ -43,6 +43,7 @@ interface Player {
   headshots: string,
   points : string , 
   uniform_number: number,
+  is_on_team: boolean,
   is_borrowed: boolean,
   is_lended: boolean,
 	is_on_market: boolean,

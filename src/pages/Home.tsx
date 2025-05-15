@@ -5,22 +5,31 @@ import { UserCircle } from 'lucide-react';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader, getApiBaseURL } from '../Utils/helper';
+import { getConfig } from '../Utils/config'
 
 interface Player {
   player_id: string;
   player_key: string;
   name: string;
   player_team: string;
-  position: string;
-  player_profile_url: string;
-  headshots: string;
-  points: string ;
+  player_team_full: string,
+  position : string,
+  primary_position: string,
+  selected_position: string,
+  position_type: string,
+  player_profile_url : string,
+  headshots: string,
+  points : string , 
+  uniform_number: number,
+  is_on_market: boolean,
+  is_on_team: boolean
 }
 
 interface TeamData {
   team_key: string;
   team_name: string;
   manager: string;
+  is_my_team: boolean,
   player_list: Player[];
 }
 
@@ -42,9 +51,11 @@ const HomeScreen = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, setUser } = useAuth();
+   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const [loading, setLoading] = useState(true);
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const { app_colors } = getConfig();
 
   const toggleTeam = (teamKey: string) => {
     setExpandedTeam(prev => (prev === teamKey ? null : teamKey));
@@ -138,6 +149,10 @@ const HomeScreen = () => {
     handleToken();
   }, [location.search, setUser, navigate]);
 
+  const handlePlayerClick = (player: Player) => {
+    navigate(`/player/${player.player_id}`, { state: { player } });
+  };
+
   if (loading || isLoading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading home...</div>;
   }
@@ -153,17 +168,17 @@ const HomeScreen = () => {
       <div className="flex items-center justify-between">
         <div className="w-6" /> {/* Left spacer same size as icon */}
 
-        <h1 className="flex-1 text-2xl font-bold text-center text-blue-500">
+        <h1 className="flex-1 text-2xl font-bold text-center text-gray-500">
           {league.league_name}
         </h1>
 
         <UserCircle
-          className="w-6 h-6 text-gray-600 hover:text-blue-600 cursor-pointer"
+          className="w-6 h-6 text-blue-700 hover:text-purple-600 cursor-pointer"
           onClick={() => navigate('/account')}
         />
       </div>
 
-      {/* League Info below */}
+      {/* League Info below 
       <div className="mt-2 flex justify-center gap-8 sm:gap-8 text-xs sm:text-sm text-gray-700">
         <span className="bg-blue-100 px-2 py-1 rounded">
           Game : {league.game_code.toUpperCase()}
@@ -173,20 +188,39 @@ const HomeScreen = () => {
         </span>
       </div>
 
-      <div className="mt-2 text-left text-gray-700 font-small mb-4">
+      <div className="mt-4 text-left text-gray-700 font-small mb-4">
         Number of Teams : {league.num_team}
       </div>
-      {team.map((team) => (
+      */}
+      <div className={`mt-2 mb-4 grid grid-cols-3 gap-y-1 text-sm sm:text-sm text-gray-700 text-center`}>
+          <div>
+            <div className="font-bold text-gray-600">Game</div>
+            <div className="text-gray-600">{league.game_code.toUpperCase()}</div>
+          </div>
+          <div>
+            <div className="font-bold text-gray-600">Season</div>
+            <div className="text-gray-600">{league.season}</div>
+          </div>
+          <div>
+            <div className="font-bold text-gray-600">#Teams</div>
+            <div className="text-gray-600">{league.num_team}</div>
+          </div>
+      </div>
+      {[...team]
+        .sort((a, b) => (b.is_my_team === true ? 1 : 0) - (a.is_my_team === true ? 1 : 0))
+        .map((team) => (
         <div
           key={team.team_key}
-          className="mb-3  overflow-hidden shadow-sm"
+          className="mb-3 px-2 overflow-hidden shadow-sm"
+          style={team.is_my_team ? { backgroundColor: app_colors.my_team } : {}}
         >
           <div
             className="flex justify-between items-center px-0 py-0 cursor-pointer hover:bg-gray-50"
             onClick={() => toggleTeam(team.team_key)}
+            style={team.is_my_team ? { fontWeight: 'bold'} : {}}
           >
             <span className="text-blue-500 font-small hover:text-blue-800">
-              {team.team_name}
+              {team.team_name} ({team.team_abbr})
             </span>
             <span className="text-blue-600 text-sm">
               {expandedTeam === team.team_key ? '▲' : '▼'}
@@ -218,7 +252,13 @@ const HomeScreen = () => {
                       const pointsB = parseFloat(b.points || '0');
                       return pointsB - pointsA;
                     }).map((player) => (
-                      <tr key={player.player_id} className="hover:bg-blue-100">
+                    <tr 
+                        key={player.player_id} 
+                        className="hover:bg-blue-100"
+                        style={player.is_on_market ? { backgroundColor: app_colors.is_on_market } : {}}
+                        onClick={() => isMobile && handlePlayerClick(player)}
+                        onDoubleClick={() => !isMobile && handlePlayerClick(player)}
+                    >
                       <td className="p-1 border truncate">{player.name}</td>
                       <td className="p-1 border">{player.player_team}</td>
                       <td className="p-1 border">{player.position}</td>

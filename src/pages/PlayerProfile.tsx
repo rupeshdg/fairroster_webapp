@@ -3,6 +3,7 @@ import { useEffect, useState  } from 'react';
 import TradeDialog  from '../components/Dialog/TradeDialog'
 import RepoDialog  from '../components/Dialog/RepoDialog'
 import BidDialog from '../components/Dialog/BidDialog'
+import OfferDialog from '../components/Dialog/OfferDialog'
 import { getConfig } from '../Utils/config'
 
 const PlayerProfileScreen = () => {
@@ -16,6 +17,7 @@ const PlayerProfileScreen = () => {
   const [showTradeModal, setShowTradeModal] = useState(false);
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
+  const [showOfferModal, setShowOfferModal] = useState(false);  
   const [askPrice, setAskPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
   const {  order_type } = getConfig();
@@ -34,6 +36,7 @@ const PlayerProfileScreen = () => {
     //Player vs Cash
     //Outright
       //console.log("renderContent.order : ", order)
+      //market flow
       if (player.is_accepting_bid && order ) {
         if ( order.order_type === order_type.player_vs_player ) {
           return (
@@ -69,6 +72,32 @@ const PlayerProfileScreen = () => {
             </div>
           );
         }      
+      }
+      //Home, roster flow for non owner
+      else if ( !player.is_on_team ){
+        return (
+        <div className="flex justify-center gap-4 mt-6">        
+          <>
+            <button
+              onClick={() => setShowOfferModal(true)}
+              className="bg-orange-600 text-white px-4 py-2 rounded"
+            >
+              Send Offer
+            </button>
+            {showOfferModal && (
+              <OfferDialog
+                onClose={() => setShowOfferModal(false)}
+                player={player}
+              />
+            )}
+            </>
+        </div>
+       )
+      }
+      else if ( player.is_on_team && player.is_on_market ){
+        return (
+        null
+       )
       }
       return (
         <div className="flex justify-center gap-4 mt-6">        

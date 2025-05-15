@@ -180,7 +180,7 @@ const Market = () => {
             <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_cash)} onChange={() => handleCheckboxChange(order_type.player_vs_cash)} /> Player vs Cash
           </label>
           <label className="flex items-center gap-1">
-            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_player)} onChange={() => handleCheckboxChange(order_type.player_vs_player)} /> Player Swap
+            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_player)} onChange={() => handleCheckboxChange(order_type.player_vs_player)} /> Player vs Player
           </label>
           <label className="flex items-center gap-1">
             <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.outright)} onChange={() => handleCheckboxChange(order_type.outright)} /> Outright

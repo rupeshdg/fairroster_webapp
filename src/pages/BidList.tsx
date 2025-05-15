@@ -152,6 +152,9 @@ const BidListScreen = () => {
     handleToken();
   }, [location.search, setUser, navigate]);
 
+  const handleCandelOrder = () => {
+    console.log("Inside handleCandelOrder...pending work")
+  }
 
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading bids...</div>;
@@ -206,18 +209,12 @@ const BidListScreen = () => {
            <div className="px-4 py-3 bg-white shadow-md">
             <div className="flex justify-center gap-4">
               <button 
-                onClick={() => setShowBidModal(true)}
+                onClick={() => handleCandelOrder()}
                 className="bg-orange-500 text-white px-6 py-2 rounded"
               >
                 Take Player Off Market
               </button>
-            </div>
-            {showBidModal && (
-              <BidDialog
-                onClose={() => setShowBidModal(false)}
-                order={order}
-              />
-            )}
+            </div>           
           </div>
           );
         }            
@@ -228,24 +225,27 @@ const BidListScreen = () => {
       <div className="flex-1 overflow-y-auto bg-white px-2 py-2">
         <div className="text-center p-0">
           <div className="flex flex-col items-center w-full">
-            <h1 className="text-xl font-semibold text-blue-600 text-center">Active Bids</h1>
+            <div className="font-bold text-sm text-gray-600 text-center">Active Bids for</div>
+          </div>
+          <div>
+                <div className="font-bold text-xl text-blue-600 text-center">{orderInfo.player_name}</div>
           </div>
           {orderInfo && (
             <div
               className={`mt-4 mb-2 grid ${
-                orderInfo.order_type !== order_type.outright ? 'grid-cols-5' : 'grid-cols-4'
+                orderInfo.order_type !== order_type.outright ? 'grid-cols-4' : 'grid-cols-3'
               } gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}
             >
               <div>
                 <div className="font-bold text-gray-600">Team</div>
                 <div className="text-gray-600">{orderInfo.player_team_abbr}</div>
               </div>
-
+              {/*
               <div>
                 <div className="font-bold text-gray-600">Player</div>
                 <div className="text-gray-600">{orderInfo.player_name}</div>
               </div>
-
+              */}
               {orderInfo.order_type !== order_type.outright && (
                 <div>
                   <div className="font-bold text-gray-600">Period</div>
@@ -259,7 +259,7 @@ const BidListScreen = () => {
               </div>
 
               <div>
-                <div className="font-bold text-gray-600">Expires at</div>
+                <div className="font-bold text-gray-600">Expires</div>
                 <div className="text-gray-600">
                   {orderInfo?.order_expiry
                     ? (() => {

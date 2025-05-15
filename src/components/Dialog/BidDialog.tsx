@@ -72,20 +72,59 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order }) => {
 
         <div className="space-y-6">
           {/* Ask Price Field */}
-          <div className="mt-1 flex justify-start gap-8 sm:gap-8 text-m m:text-m text-gray-700">
-            <span className="text-gray-900">Ask Price : {order.ask_price}</span>
-            <span className="text-gray-900">Offer Expiry : {order.order_expiry}</span>
+          <div className={`mt-4 mb-2 grid ${
+                order.order_type !== order_type.outright ? 'grid-cols-4' : 'grid-cols-3'
+              } gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}>
+          <div>
+            <div className="font-bold text-gray-600">Ask Price </div>
+            <div className="text-gray-600">${order.ask_price}</div>
           </div>
-          <div className="mt-0 flex justify-start gap-8 sm:gap-8 text-m m:text-m text-gray-700">
-            <span className="text-gray-900">Bid Count : {order?.bid_count ? order?.bid_count: 0}</span>
-            <span className="text-gray-900">Best Bid : {order?.best_bid ? order.best_bid : '--'}</span>
+          {order.order_type !== order_type.outright && (
+                <div>
+                  <div className="font-bold text-gray-600">Period</div>
+                  <div className="text-gray-600">{order.offer_duration}</div>
+                </div>
+              )}
+          <div>
+            <div className="font-bold text-gray-600">Best Bid</div>
+            <div className="text-gray-600">{order?.best_bid ? `$${order.best_bid}` : '--'}</div>
           </div>
           <div>
-            <label htmlFor="bidPrice" className="block mb-4 text-left font-medium w-full">
+            <div className="font-bold text-gray-600">Expires</div>
+            <div className="text-gray-600">{order?.order_expiry ? (() => {
+                    try {
+                      // Strip timezone if present (e.g., "EDT")
+                      const [dateTimePart] = order.order_expiry.split(/ [A-Z]{3,4}$/);
+                      const [datePart, timePart] = dateTimePart.split(' ');
+                      const [month, day, year] = datePart.split('-');
+
+                      // Build ISO string: YYYY-MM-DDTHH:mm
+                      const isoString = `${year}-${month}-${day}T${timePart}`;
+                      const parsedDate = new Date(isoString);
+
+                      if (isNaN(parsedDate.getTime())) {
+                        return 'Invalid Date';
+                      }
+
+                      return parsedDate.toLocaleString(app_locale, {
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false,
+                      }).replace(',', '-').replace(' ', '');
+                    } catch (err) {
+                      return 'Invalid Date';
+                    }
+                  })() : null}</div>
+          </div>
+        </div>
+          <div>
+            <label htmlFor="bidPrice" className="block px-4 mb-4 text-left font-medium w-full">
               Bid Price
             </label>
-            <div className="flex justify-start items-center w-full relative">
-              <span className="absolute left-2 text-gray-500">$</span>
+            <div className="flex px-4 justify-start items-center w-full relative">
+              <span className="absolute px-4 left-2 text-gray-500">$</span>
               <input
                 id="bidPrice"
                 type="number"

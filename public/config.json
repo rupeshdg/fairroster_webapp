@@ -14,6 +14,7 @@
         "nonowner": "nonowner"
     },
     "app_colors" :{
-        "is_on_market": "#FFE6CC"
+        "is_on_market": "#FFE6CC",
+        "my_team": "#FFFF99"
     }    
 }

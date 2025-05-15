@@ -87,7 +87,7 @@ const Market = () => {
     queryKey: ['otrmarket'],
     queryFn: fetchMarket,
     cacheTime: 0,           // 🔥 Disable cache
-    staleTime: 60 * 1000,   // 1min stale , 0 means Always considered stale
+    staleTime: 0,   // 60*1000 = 1min stale , 0 means Always considered stale
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     enabled: !!user
@@ -155,7 +155,7 @@ const Market = () => {
   };
 
   if (loading || !data) {
-    return <div className="p-4 text-center text-gray-500">Loading market...</div>;
+    return <div className="p-4 text-center text-gray-500">Loading outright market...</div>;
   }
 
 
