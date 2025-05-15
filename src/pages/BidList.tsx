@@ -292,71 +292,72 @@ const BidListScreen = () => {
             </div>
           )}
         </div>
+        {bidList && bidList.length > 0 ? (  
+          <div className="overflow-x-auto">
+            <table className="min-w-full mt-2 table-auto border-collapse text-xs sm:text-sm">
+              <thead className="bg-teal-100">
+                <tr className="text-left">
+                  <th className="p-1 whitespace">Time</th>
+                  <th className="p-1 whitespace">Bidding Team</th>
+                  <th className="p-1 whitespace">Bid</th>              
+                </tr>
+              </thead>
+              <tbody>
+                {[...bidList]
+                  .sort((a, b) => {
+                    const parseDate = (str) => {
+                      if (!str) return 0;
+                      try {
+                        const [dateTimePart] = str.split(/ [A-Z]{3,4}$/);
+                        const [datePart, timePart] = dateTimePart.split(' ');
+                        const [month, day, year] = datePart.split('-');
+                        const isoString = `${year}-${month}-${day}T${timePart}`;
+                        return new Date(isoString).getTime() || 0;
+                      } catch {
+                        return 0;
+                      }
+                    };
+                    return parseDate(b.bid_at) - parseDate(a.bid_at); // descending
+                  })
+                  .map((bid: BidInfo, index: number) => {
+                    return (
+                      <tr key={index}>
+                        <td className="p-1">
+                          {bid?.bid_at
+                            ? (() => {
+                                try {
+                                  const [dateTimePart] = bid.bid_at.split(/ [A-Z]{3,4}$/);
+                                  const [datePart, timePart] = dateTimePart.split(' ');
+                                  const [month, day, year] = datePart.split('-');
+                                  const isoString = `${year}-${month}-${day}T${timePart}`;
+                                  const parsedDate = new Date(isoString);
+                                  if (isNaN(parsedDate.getTime())) return 'Invalid Date';
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full mt-2 table-auto border-collapse text-xs sm:text-sm">
-            <thead className="bg-teal-100">
-              <tr className="text-left">
-                <th className="p-1 whitespace">Time</th>
-                <th className="p-1 whitespace">Bidding Team</th>
-                <th className="p-1 whitespace">Bid</th>              
-              </tr>
-            </thead>
-            <tbody>
-              {[...bidList]
-                .sort((a, b) => {
-                  const parseDate = (str) => {
-                    if (!str) return 0;
-                    try {
-                      const [dateTimePart] = str.split(/ [A-Z]{3,4}$/);
-                      const [datePart, timePart] = dateTimePart.split(' ');
-                      const [month, day, year] = datePart.split('-');
-                      const isoString = `${year}-${month}-${day}T${timePart}`;
-                      return new Date(isoString).getTime() || 0;
-                    } catch {
-                      return 0;
-                    }
-                  };
-                  return parseDate(b.bid_at) - parseDate(a.bid_at); // descending
-                })
-                .map((bid: BidInfo, index: number) => {
-                  return (
-                    <tr key={index}>
-                      <td className="p-1">
-                        {bid?.bid_at
-                          ? (() => {
-                              try {
-                                const [dateTimePart] = bid.bid_at.split(/ [A-Z]{3,4}$/);
-                                const [datePart, timePart] = dateTimePart.split(' ');
-                                const [month, day, year] = datePart.split('-');
-                                const isoString = `${year}-${month}-${day}T${timePart}`;
-                                const parsedDate = new Date(isoString);
-                                if (isNaN(parsedDate.getTime())) return 'Invalid Date';
-
-                                return parsedDate
-                                  .toLocaleString(app_locale, {
-                                    month: '2-digit',
-                                    day: '2-digit',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    hour12: false,
-                                  })
-                                  .replace(',', '-')
-                                  .replace(' ', '');
-                              } catch {
-                                return 'Invalid Date';
-                              }
-                            })()
-                          : null}
-                      </td>
-                      <td className="p-1 break-words">{bid.bidder_team.toUpperCase()}</td>
-                      <td className="p-1">{bid.bid_price}</td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-        </div>
+                                  return parsedDate
+                                    .toLocaleString(app_locale, {
+                                      month: '2-digit',
+                                      day: '2-digit',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                      hour12: false,
+                                    })
+                                    .replace(',', '-')
+                                    .replace(' ', '');
+                                } catch {
+                                  return 'Invalid Date';
+                                }
+                              })()
+                            : null}
+                        </td>
+                        <td className="p-1 break-words">{bid.bidder_team.toUpperCase()}</td>
+                        <td className="p-1">{bid.bid_price}</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        ): null }
       <div>
           {renderContent()}
       </div>

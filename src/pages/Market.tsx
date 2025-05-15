@@ -9,6 +9,8 @@ import { getConfig } from '../Utils/config'
 
 interface Player {
   is_accepting_bid: boolean,
+  is_on_team: boolean,
+  is_on_market: boolean,
   player_id : string,
   player_key : string,
   name : string,

@@ -211,7 +211,7 @@ const HomeScreen = () => {
         .map((team) => (
         <div
           key={team.team_key}
-          className="mb-3 px-2 overflow-hidden shadow-sm"
+          className="mb-3 px-1 overflow-hidden shadow-sm"
           style={team.is_my_team ? { backgroundColor: app_colors.my_team } : {}}
         >
           <div
@@ -260,7 +260,7 @@ const HomeScreen = () => {
                         onDoubleClick={() => !isMobile && handlePlayerClick(player)}
                     >
                       <td className="p-1 border truncate">{player.name}</td>
-                      <td className="p-1 border">{player.player_team}</td>
+                      <td className="p-1 border">{player.player_team.toUpperCase()}</td>
                       <td className="p-1 border">{player.position}</td>
                       <td className="p-1 border">{player?.points}</td>
                     </tr>

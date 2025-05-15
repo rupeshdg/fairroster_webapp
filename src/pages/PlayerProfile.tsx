@@ -96,7 +96,7 @@ const PlayerProfileScreen = () => {
       }
       else if ( player.is_on_team && player.is_on_market ){
         return (
-        null
+          null
        )
       }
       return (
