@@ -74,25 +74,47 @@ const PlayerProfileScreen = () => {
         }      
       }
       //Home, roster flow for non owner
-      else if ( !player.is_on_team ){
-        return (
-        <div className="flex justify-center gap-4 mt-6">        
-          <>
-            <button
-              onClick={() => setShowOfferModal(true)}
-              className="bg-orange-600 text-white px-4 py-2 rounded"
-            >
-              Send Offer
-            </button>
-            {showOfferModal && (
-              <OfferDialog
-                onClose={() => setShowOfferModal(false)}
-                player={player}
-              />
-            )}
-            </>
-        </div>
-       )
+      else if ( !player.is_on_team ) {
+        if ( !player.is_on_market ) {
+            return (
+            <div className="flex justify-center gap-4 mt-6">        
+              <>
+                <button
+                  onClick={() => setShowOfferModal(true)}
+                  className="bg-orange-600 text-white px-4 py-2 rounded"
+                >
+                  Send Offer
+                </button>
+                {showOfferModal && (
+                  <OfferDialog
+                    onClose={() => setShowOfferModal(false)}
+                    player={player}
+                  />
+                )}
+                </>
+            </div>
+          )
+        }
+        else {
+            return (
+              <div className="p-4 text-center text-xl text-orange-500">Enter Bid from market...</div>
+            /*
+            <div className="flex justify-center gap-4 mt-6">
+              <button 
+                onClick={() => setShowBidModal(true)}
+                className="bg-orange-500 text-white px-6 py-2 rounded">
+                Submit Bid
+              </button>
+              {showBidModal && (
+                  <BidDialog
+                    onClose={() => setShowBidModal(false)}
+                    order={order}
+                  />
+                )}
+            </div>
+            */
+          );
+        }
       }
       else if ( player.is_on_team && player.is_on_market ){
         return (

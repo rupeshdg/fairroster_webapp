@@ -8,9 +8,11 @@ import 'react-datepicker/dist/react-datepicker.css';
 interface BidDialogProps {
   onClose: () => void;
   order: any; // You can define a proper Player type/interface here
+  onBidSubmit?: () => void;  // ? to make optional
 }
 
-const BidDialog: React.FC<BidDialogProps> = ({ onClose, order }) => {
+const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit  }) => {
+
   const [bidPrice, setBidPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
   const { order_on_market, order_type, app_locale } = getConfig();
@@ -44,12 +46,18 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order }) => {
         body: JSON.stringify(payload),
       });
   
-      if (!res.ok) throw new Error(`Trade request failed: ${res.status}`);
+      if (!res.ok) {
+        throw new Error(`Trade request failed: ${res.status}`);
+      }
       const result = await res.json();
       console.log('Trade submitted:', result);
-  
+      
+      //Trigger refetch on bidlist
+      if (onBidSubmit) {
+        onBidSubmit(); // ✅ Safe call
+      }
       onClose(); // Close dialog/modal if needed
-      navigate('/roster'); // ✅ Navigate to roster page
+      //navigate('/roster'); // ✅ Navigate to roster page
 
     } catch (err) {
       console.error('Error submitting trade:', err);

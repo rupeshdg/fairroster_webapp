@@ -93,7 +93,7 @@ const BidListScreen = () => {
     }
    
     const result = await res.json();
-    console.log("cbids result:", result.order_bidlist);
+    //console.log("cbids result:", result.order_bidlist);
    
     return result.order_bidlist;
   };
@@ -102,12 +102,19 @@ const BidListScreen = () => {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['bidlist'],
     queryFn: fetchBids,
-    cacheTime: 0,           // 🔥 Disable cache
-    staleTime: 0,           // 🔥 Always considered stale
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-    enabled: !!user
+    enabled: false,              // ✅ disable automatic fetch
+    cacheTime: 0,                // (optional) no memory cache
+    staleTime: 0,                // (optional) always stale
+    refetchOnMount: false,       // ✅ no auto-fetch on mount
+    refetchOnWindowFocus: false, // ✅ no auto-fetch on tab switch
   });
+
+  useEffect(() => {
+    if (order) {
+      refetch(); // fetch when the order is loaded
+    }
+  }, [order]);
+
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -115,6 +122,7 @@ const BidListScreen = () => {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -181,6 +189,10 @@ const BidListScreen = () => {
                   <BidDialog
                     onClose={() => setShowBidModal(false)}
                     order={order}
+                    onBidSubmit={() => {
+                      refetch();                // 🔁 Refresh bid list
+                      setShowBidModal(false);   // ✅ Optionally close modal here too
+                    }}
                   />
                 )}
             </div>
@@ -198,6 +210,10 @@ const BidListScreen = () => {
                   <BidDialog
                     onClose={() => setShowBidModal(false)}
                     order={order}
+                    onBidSubmit={() => {
+                      refetch();                // 🔁 Refresh bid list
+                      setShowBidModal(false);   // ✅ Optionally close modal here too
+                    }}
                   />
                 )}
             </div>

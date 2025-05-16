@@ -11,6 +11,7 @@ interface PlayerData {
   league_info: {
     league_key : string,
     league_id : string,
+    league_name: string,
     name : string,
     manager : string,
     game_code : string,
@@ -246,12 +247,22 @@ const RosterScreen = () => {
       <div className="text-center p-2">
         <h1 className="text-xl font-semibold text-blue-600">{team.team_name}</h1>
         <h1 className="text-xl font-semibold text-blue-600">Roster</h1>
-        <div className="mt-2 flex justify-center gap-4 sm:gap-4 text-xs sm:text-sm text-gray-700">
-          <span className="bg-blue-100 px-2 py-1 rounded">League: {league.name}</span>
-          <span className="bg-blue-100 px-2 py-1 rounded">Manager: {manager}</span>
+          <div className={`mt-2 mb-2 grid grid-cols-3 gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}>
+            <div>
+              <div className="font-bold text-gray-600">League</div>
+              <div className="text-gray-600">{league.league_name}</div>
+            </div>
+            <div>
+              <div className="font-bold text-gray-600">Game</div>
+              <div className="text-gray-600">{league.game_code.toUpperCase()}</div>
+            </div>
+            <div>
+              <div className="font-bold text-gray-600">Manager</div>
+              <div className="text-gray-600">{manager}</div>
+            </div>
+          </div>
         </div>
-      </div>
-  
+
       {/* Table */}
       <div className="overflow-x-auto px-0 sm:px-4">
         <table className="w-full table-auto text-xs sm:text-sm border rounded-lg">
