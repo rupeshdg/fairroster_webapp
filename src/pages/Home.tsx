@@ -22,6 +22,8 @@ interface Player {
   points : string , 
   uniform_number: number,
   is_on_market: boolean,
+  order_id: number,
+  order_type: string,
   is_on_team: boolean
 }
 
@@ -55,7 +57,7 @@ const HomeScreen = () => {
   const [loading, setLoading] = useState(true);
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const queryClient = useQueryClient();
-  const { app_colors } = getConfig();
+  const { app_colors, order_type } = getConfig();
 
   const toggleTeam = (teamKey: string) => {
     setExpandedTeam(prev => (prev === teamKey ? null : teamKey));
@@ -150,7 +152,34 @@ const HomeScreen = () => {
   }, [location.search, setUser, navigate]);
 
   const handlePlayerClick = (player: Player) => {
-    navigate(`/player/${player.player_id}`, { state: { player } });
+    
+    //use order_type to redirect repo vs otr market
+    if ( player.is_on_market && player.order_type === order_type.outright ) {
+      console.log("handlePlayerClick.player:", player);
+      
+      sessionStorage.setItem('fromHome', 'true');
+      navigate('/otrmarket', {
+        state: {
+          highlightPlayerId: player.player_id, // or order.player_key
+        },
+        replace: false, // ✅ allow browser back to work
+      });
+    }
+    else if ( player.is_on_market && player.order_type === order_type.player_vs_cash ) {
+      console.log("handlePlayerClick.player:", player);
+      
+      sessionStorage.setItem('fromHome', 'true');
+      navigate('/repomarket', {
+        state: {
+          highlightPlayerId: player.player_id, // or order.player_key
+        },
+        replace: false, // ✅ allow browser back to work
+      });
+    }
+    else {
+      navigate(`/player/${player.player_id}`, { state: { player } });
+    }
+    
   };
 
   if (loading || isLoading || !data) {

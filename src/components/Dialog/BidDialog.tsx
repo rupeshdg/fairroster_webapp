@@ -140,9 +140,17 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit  }) 
                 onChange={(e) => setBidPrice(e.target.value)}
                 placeholder="Enter your bid"
                 className="border pl-6 pr-2 py-1 w-3/4 rounded"
+                disabled={new Date() > new Date(order.order_expiry)} // ✅ disable if expired
               />
             </div>
+
+            {new Date() > new Date(order.order_expiry) && (
+              <div className="px-4 mt-2 text-sm text-red-600 font-medium">
+                Offer expired. Not accepting bids
+              </div>
+            )}
           </div>
+
 
           {/* Expiry Date Field 
           <div>

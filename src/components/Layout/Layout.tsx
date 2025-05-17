@@ -47,7 +47,7 @@ const Layout = () => {
             <NavLink to="/otrmarket" className={({ isActive }) => isActive ? "text-blue-600" : "text-gray-700"}>
               Trade
             </NavLink>
-            <NavLink to="/trades" className={({ isActive }) => isActive ? "text-blue-600" : "text-gray-700"}>
+            <NavLink to="/tradeb" className={({ isActive }) => isActive ? "text-blue-600" : "text-gray-700"}>
               History
             </NavLink>            
           </div>

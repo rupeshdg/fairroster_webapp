@@ -52,7 +52,7 @@ const RepoDialog: React.FC<RepoDialogProps> = ({ onClose, player }) => {
       console.log('Repo Trade submitted:', result);
   
       onClose(); // Close dialog/modal if needed
-      navigate('/market'); // ✅ Navigate to market page
+      navigate('/repomarket'); // ✅ Navigate to market page
 
     } catch (err) {
       console.error('Error submitting trade:', err);

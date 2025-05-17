@@ -49,7 +49,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player }) => {
       console.log('Trade submitted:', result);
   
       onClose(); // Close dialog/modal if needed
-      navigate('/market'); // ✅ Navigate to market page
+      navigate('/otrmarket'); // ✅ Navigate to market page
 
     } catch (err) {
       console.error('Error submitting trade:', err);

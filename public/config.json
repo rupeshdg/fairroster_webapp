@@ -1,7 +1,7 @@
 {
     "apiBaseUrl": "https://api.example.com",
     "env": "devlopment",
-    "order_on_market": 3,
+    "order_on_market": 1,
     "order_expiry_time": "23:59",
     "app_locale": "en-US",
     "order_type" :{
@@ -15,6 +15,13 @@
     },
     "app_colors" :{
         "is_on_market": "#FFE6CC",
-        "my_team": "#FFFF99"
-    }    
+        "my_team": "#FFFF99",
+        "winning_bid": "#CCFFCC"
+    },
+    "bo_status" :{
+        "pending": "pending", 
+        "canceled": "canceled",
+        "accepted": "accepted", 
+        "rejected": "rejected"
+    }   
 }

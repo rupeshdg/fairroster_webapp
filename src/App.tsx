@@ -14,6 +14,7 @@ import Trades from "./pages/TradeBlotter";
 import Account from "./pages/Account";
 import PlayerProfileScreen from './pages/PlayerProfile';
 import BidListScreen from './pages/BidList'
+import TradeBlotterScreen from './pages/TradeBlotter'
 
 function App() {
   
@@ -48,7 +49,7 @@ function App() {
           <Route path="/bids/:order_id" element={<BidListScreen />} />
           <Route path="/repomarket" element={<RepoMarket />} />
           <Route path="/otrmarket" element={<OutrightMarket />} />
-          <Route path="/trades" element={<Trades />} />
+          <Route path="/tradeb" element={<TradeBlotterScreen />} />
           <Route path="/account" element={<Account />} />
           </Route>
         </Routes>

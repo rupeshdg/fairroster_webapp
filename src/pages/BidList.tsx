@@ -253,7 +253,7 @@ const BidListScreen = () => {
               } gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}
             >
               <div>
-                <div className="font-bold text-gray-600">Team</div>
+                <div className="font-bold text-gray-600">Owner</div>
                 <div className="text-gray-600">{orderInfo.player_team_abbr}</div>
               </div>
               {/*
