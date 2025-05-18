@@ -1,5 +1,5 @@
-import { useLocation, useParams, useNavigate } from 'react-router-dom';
-import { useEffect, useState  } from 'react';
+import { useLocation, useParams, useNavigate , useNavigationType  } from 'react-router-dom';
+import { useEffect, useState , useRef } from 'react';
 import TradeDialog  from '../components/Dialog/TradeDialog'
 import RepoDialog  from '../components/Dialog/RepoDialog'
 import BidDialog from '../components/Dialog/BidDialog'
@@ -9,6 +9,7 @@ import { getConfig } from '../Utils/config'
 const PlayerProfileScreen = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType(); // 'PUSH', 'POP', 'REPLACE'
   const { player_id } = useParams();
   //const player = location.state?.player;
   // Handle both types of payloads
@@ -21,6 +22,7 @@ const PlayerProfileScreen = () => {
   const [askPrice, setAskPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
   const {  order_type } = getConfig();
+  const initialHistoryLength = useRef(window.history.length);
 
   useEffect(() => {
     if (!player) {
@@ -29,13 +31,72 @@ const PlayerProfileScreen = () => {
     }
   }, [player, navigate]);
 
-  if (!player) return null;
+  if (!player) {
+    return null;
+  }
+
+  
+  useEffect(() => {
+    const fromHome = sessionStorage.getItem('fromHome') === 'true';
+    
+    
+    const handleBack = () => {
+      console.log("handleBack :",fromHome," , navigationType:", navigationType);
+      if (fromHome) {
+        sessionStorage.removeItem('fromHome');
+        navigate('/home', { replace: true });
+      }
+    };
+
+    const handlePopState = () => {
+      console.log("handlePopState :",fromHome," , navigationType:", navigationType);
+      const isGoingBack = window.history.length < initialHistoryLength.current;
+      if (isGoingBack) {
+        handleBack();
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Clear fromHome if user navigates manually
+  /*
+  useEffect(() => {
+    return () => {
+      sessionStorage.removeItem('fromHome');
+    };
+  }, []);
+  */
+
+  const handleBidSubmit = (orderType:string) => {
+
+    if (orderType === order_type.player_vs_cash) {
+      navigate('/repomarket', {
+        state: {
+          refreshMarket: true,
+          highlightPlayerId: order.player_id, // or order.player_key
+        },
+      });
+    }
+    else if (orderType === order_type.outright) {
+      navigate('/otrmarket', {
+        state: {
+          refreshMarket: true,
+          highlightPlayerId: order.player_id, // or order.player_key
+        },
+      });
+    }
+    else{
+      navigate('/roster');
+    }
+  };
 
   const renderContent = () => {
     //Player vs PLayer
     //Player vs Cash
     //Outright
-      //console.log("renderContent.order : ", order)
+
       //market flow
       if (player.is_accepting_bid && order ) {
         if ( order.order_type === order_type.player_vs_player ) {
@@ -67,6 +128,7 @@ const PlayerProfileScreen = () => {
                   <BidDialog
                     onClose={() => setShowBidModal(false)}
                     order={order}
+                    onBidSubmit={() => handleBidSubmit(order.order_type)} // ✅  pass function reference as callback
                   />
                 )}
             </div>

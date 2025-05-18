@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useEffect, useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../authContext';
@@ -74,6 +74,9 @@ const Market = () => {
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
 
+  const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
+  const refreshMarket = location.state?.refreshMarket;
+  const highlightPlayerId = location.state?.highlightPlayerId;
 
   const fetchMarket = async () => {
     const apiHeader = getApiHeader();
@@ -101,6 +104,13 @@ const Market = () => {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  //both state refreshMarket & highlightPlayerId from home or playerprofile page after bid submit
+  useEffect(() => {
+  if (refreshMarket) {
+    refetch(); // or however you reload market data
+  }
+  }, [refreshMarket]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -146,9 +156,9 @@ const Market = () => {
       navigate(`/bids/${order.order_id}`, { state: { order } });
     }
     else {
-      //const player = order.player_info;
-      //console.log("Market.handlePlayerClick.player: ",player);
-      navigate(`/player/${order.player_id}`, { state: { order } });
+      //Pass fromState received from Home to PlayerProfile
+      navigate(`/player/${order.player_id}`, { state: { order  } });
+
     }
   };
 
@@ -209,19 +219,23 @@ const Market = () => {
           <tbody>
             {filteredOrders.map((order: OrderInfo, index: number) => 
             {
+              //console.log("OTRmkt.order.player_id :", order.player_id );
+              //console.log("OTRmkt.highlightPlayerId:", highlightPlayerId );
               const isOnTeam = order.is_on_team === true;
               return (
-              <tr 
-                key={index} 
-                className={`border-t ${
-                    isOnTeam
-                      ? `cursor-not-allowed`
-                      : 'cursor-pointer hover:bg-gray-100'
-                  }`}
+                <tr
+                  key={index}
+                  id={`player-${order.player_id}`}
+                  ref={(el) => {
+                    if (el) rowRefs.current[order.player_id] = el;
+                  }}
                   style={isOnTeam ? { backgroundColor: app_colors.is_on_market } : {}}
                   onClick={() => isMobile && handlePlayerClick(order)}
                   onDoubleClick={() => !isMobile && handlePlayerClick(order)}
-              >
+                  className={`border-t ${
+                    isOnTeam ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-gray-100'
+                  } ${highlightPlayerId === order.player_id ? 'bg-yellow-100' : ''}`}
+                >
                 <td className="p-1 break-words">{order.team_abbr.toUpperCase()}</td>
                 <td className="p-1">{order.player_name}</td>                
                 <td className="p-1">{order?.best_bid || '--'}</td>

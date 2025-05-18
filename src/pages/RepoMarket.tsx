@@ -74,6 +74,8 @@ const Market = () => {
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
 
+  const refreshMarket = location.state?.refreshMarket;
+  const highlightPlayerId = location.state?.highlightPlayerId;
 
   const fetchMarket = async () => {
     const apiHeader = getApiHeader();
@@ -101,6 +103,23 @@ const Market = () => {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+    //both state refreshMarket & highlightPlayerId from playerprofile page after bid submit
+  useEffect(() => {
+  if (refreshMarket) {
+    refetch(); // or however you reload market data
+  }
+  }, [refreshMarket]);
+
+  useEffect(() => {
+    if (highlightPlayerId) {
+      const el = document.getElementById(`player-${highlightPlayerId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('bg-yellow-100'); // add highlight class
+      }
+    }
+  }, [highlightPlayerId]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -221,6 +240,7 @@ const Market = () => {
               return (
               <tr 
                 key={index} 
+                id={`player-${order.player_id}`}
                 className={`border-t ${
                     isOnTeam
                       ? `cursor-not-allowed`
