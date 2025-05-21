@@ -55,7 +55,7 @@ const TradeBlotterScreen = () => {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
-  const {  app_locale, bo_status, app_colors } = getConfig();
+  const {  app_locale, bo_status, app_colors, order_type } = getConfig();
 
   const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
   const token = localStorage.getItem('app_jwt');
@@ -65,6 +65,9 @@ const TradeBlotterScreen = () => {
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
   const [expandedTrade, setExpandedTrade] = useState<number | null>(null);
+
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
+
   
   const toggleTrade = (tradeId: number) => {
     setExpandedTrade(prev => (prev === tradeId ? null : tradeId));
@@ -159,13 +162,18 @@ const TradeBlotterScreen = () => {
     console.log("Inside handleCandelOrder...pending work")
   }
 
+  const handleCheckboxChange = (type: string) => {
+    setSelectedTypes((prev) => prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]);
+  };
+
+
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading trade history...</div>;
   }
 
   const league = data.league_info;
   const tradeList = data.trade_list;
-
+  const filteredTrades = tradeList.filter((trade) => selectedTypes.includes(trade.order_type));
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -190,6 +198,17 @@ const TradeBlotterScreen = () => {
               <div className="text-gray-600">{league.manager}</div>
             </div>          
           </div>
+          <div className="mt-2 flex flex-wrap justify-center gap-4 text-xs sm:text-sm text-blue-700">
+          <label className="flex items-center gap-1">
+            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_cash)} onChange={() => handleCheckboxChange(order_type.player_vs_cash)} /> Player vs Cash
+          </label>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_player)} onChange={() => handleCheckboxChange(order_type.player_vs_player)} /> Player vs Player
+          </label>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.outright)} onChange={() => handleCheckboxChange(order_type.outright)} /> Outright
+          </label>
+        </div>
         </div>
         {tradeList && tradeList.length > 0 ? (
           <div className="overflow-x-auto">
@@ -206,7 +225,8 @@ const TradeBlotterScreen = () => {
                 </tr>
               </thead>
               <tbody>
-                {[...tradeList]
+              {/* {[...tradeList] */}
+                {filteredTrades
                   .sort((a, b) => {
                     const parseDate = (str) => {
                       if (!str) return 0;
@@ -239,9 +259,9 @@ const TradeBlotterScreen = () => {
                               return parsedDate.toLocaleString(app_locale, {
                                 month: '2-digit',
                                 day: '2-digit',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                hour12: false,
+                                //hour: '2-digit',
+                                //minute: '2-digit',
+                                //hour12: false,
                               }).replace(',', '-').replace(' ', '');
                             } catch {
                               return 'Invalid Date';

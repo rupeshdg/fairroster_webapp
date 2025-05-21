@@ -178,7 +178,7 @@ const PlayerProfileScreen = () => {
           );
         }
       }
-      else if ( player.is_on_team && player.is_on_market ){
+      else if ( (player.is_on_team && player.is_on_market) || player.is_borrowed ){
         return (
           null
        )

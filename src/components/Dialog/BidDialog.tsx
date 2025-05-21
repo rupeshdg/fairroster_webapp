@@ -9,9 +9,10 @@ interface BidDialogProps {
   onClose: () => void;
   order: any; // You can define a proper Player type/interface here
   onBidSubmit?: () => void;  // ? to make optional
+  existingBid?: any;
 }
 
-const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit  }) => {
+const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , existingBid }) => {
 
   const [bidPrice, setBidPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
@@ -33,6 +34,12 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit  }) 
     setExpiryDate(newExpiry);
   }
   }, [expiryDate]);
+
+  useEffect(() => {
+    if (existingBid) {
+      setBidPrice(existingBid.bid_price.toString());
+    }
+  }, [existingBid]);
 
   const handleSubmit = async (payload: any) => {
     console.log("handleSubmit.trade.payload :",payload);

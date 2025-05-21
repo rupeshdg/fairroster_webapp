@@ -14,7 +14,10 @@ export function getApiHeader() {
   }
 }
 
-export function getApiBaseURL() {  
+export function getApiBaseURL() {
+  //demo env  
   let sUrl = "https://api.example.com";
+  //dev env
+  //let sUrl = "https://api.example.com";
   return sUrl;
 }

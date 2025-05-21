@@ -192,13 +192,13 @@ const Market = () => {
             <div className="text-gray-600">{league.name}</div>
           </div>
           <div>
-            <div className="font-bold text-gray-600">Commissioner</div>
-            <div className="text-gray-600">{league.manager}</div>
-          </div>
-          <div>
             <div className="font-bold text-gray-600">Season</div>
             <div className="text-gray-600">{league.season}</div>
           </div>
+          <div>
+            <div className="font-bold text-gray-600">Commissioner</div>
+            <div className="text-gray-600">{league.manager}</div>
+          </div>          
         </div>      
       
       </div>

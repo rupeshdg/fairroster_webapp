@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
+import { Edit, Trash2 } from 'lucide-react';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
 import TradeDialog  from '../components/Dialog/TradeDialog'
@@ -10,9 +11,11 @@ import RepoDialog  from '../components/Dialog/RepoDialog'
 import BidDialog from '../components/Dialog/BidDialog'
 
 interface BidInfo {
+  bid_id: number,
   bidder_team : string,
   bid_price : number,
-  bid_at : string
+  bid_at : string,
+  is_my_bid: boolean
 };
 
 interface LeagueInfo {
@@ -64,6 +67,7 @@ const BidListScreen = () => {
   const [showTradeModal, setShowTradeModal] = useState(false);
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
+  const [editBid, setEditBid] = useState<BidInfo | null>(null);
   
   const fetchBids = async () => {
     const apiHeader = getApiHeader();
@@ -163,6 +167,29 @@ const BidListScreen = () => {
   const handleCandelOrder = () => {
     console.log("Inside handleCandelOrder...pending work")
   }
+
+  const handleCancelBid = async ( bid: BidInfo) => {
+    console.log("Inside handleCancelBid");
+    const apiHeader = getApiHeader();
+    try {
+        const res = await fetch(`${getApiBaseURL()}/auth/user/cancelbid?token=${apiHeader.token}`, {
+        method: 'POST',
+        headers: apiHeader.header,
+        body: JSON.stringify(bid),
+      });
+  
+      if (!res.ok) {
+        throw new Error(`Trade request failed: ${res.status}`);
+      }
+      const result = await res.json();
+      console.log('Trade submitted:', result);
+      //navigate('/roster'); // ✅ Navigate to roster page
+
+    } catch (err) {
+      console.error('Error cancelling bid:', err);
+      alert('Failed to cancel bid. Please try again.');
+    }
+  };
 
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading bids...</div>;
@@ -313,9 +340,12 @@ const BidListScreen = () => {
             <table className="min-w-full mt-2 table-auto border-collapse text-xs sm:text-sm">
               <thead className="bg-teal-100">
                 <tr className="text-left">
-                  <th className="p-1 whitespace">Time</th>
-                  <th className="p-1 whitespace">Bidding Team</th>
-                  <th className="p-1 whitespace">Bid</th>              
+                  <th className="p-1 whitespace-nowrap">Time</th>
+                  {/* Keep the market integrity , hide bidder through this may cost platform traction & trafick.
+                      <th className="p-1 whitespace">Bidding Team</th> 
+                  */}
+                  <th className="p-1 whitespace-nowrap">Bid</th>
+                  <th className="p-1 whitespace-nowrap text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -333,47 +363,88 @@ const BidListScreen = () => {
                         return 0;
                       }
                     };
-                    return parseDate(b.bid_at) - parseDate(a.bid_at); // descending
+                    return parseDate(b.bid_at) - parseDate(a.bid_at);
                   })
-                  .map((bid: BidInfo, index: number) => {
-                    return (
-                      <tr key={index}>
-                        <td className="p-1">
-                          {bid?.bid_at
-                            ? (() => {
-                                try {
-                                  const [dateTimePart] = bid.bid_at.split(/ [A-Z]{3,4}$/);
-                                  const [datePart, timePart] = dateTimePart.split(' ');
-                                  const [month, day, year] = datePart.split('-');
-                                  const isoString = `${year}-${month}-${day}T${timePart}`;
-                                  const parsedDate = new Date(isoString);
-                                  if (isNaN(parsedDate.getTime())) return 'Invalid Date';
-
-                                  return parsedDate
-                                    .toLocaleString(app_locale, {
-                                      month: '2-digit',
-                                      day: '2-digit',
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                      hour12: false,
-                                    })
-                                    .replace(',', '-')
-                                    .replace(' ', '');
-                                } catch {
-                                  return 'Invalid Date';
-                                }
-                              })()
-                            : null}
-                        </td>
+                  .map((bid: BidInfo, index: number) => (
+                    <tr key={index} className="border-t">
+                      <td className="p-1">
+                        {(() => {
+                          try {
+                            const [dateTimePart] = bid.bid_at.split(/ [A-Z]{3,4}$/);
+                            const [datePart, timePart] = dateTimePart.split(' ');
+                            const [month, day, year] = datePart.split('-');
+                            const isoString = `${year}-${month}-${day}T${timePart}`;
+                            const parsedDate = new Date(isoString);
+                            if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+                            return parsedDate
+                              .toLocaleString(app_locale, {
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: false,
+                              })
+                              .replace(',', '-')
+                              .replace(' ', '');
+                          } catch {
+                            return 'Invalid Date';
+                          }
+                        })()}
+                      </td>
+                      <td className="p-1">{bid.bid_price}</td>
+                      {/*
                         <td className="p-1 break-words">{bid.bidder_team.toUpperCase()}</td>
-                        <td className="p-1">{bid.bid_price}</td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
+                      */}
+                      <td className="p-1 text-center flex gap-2 items-center justify-center">
+                        <Edit
+                            size={16}
+                            className={`${
+                              order.is_on_team || !bid.is_my_bid
+                                    ? 'text-gray-400 cursor-not-allowed'
+                                    : 'text-blue-600 hover:text-blue-800 cursor-pointer'
+                            }`}
+                            onClick={() => {
+                              if (order.is_on_team || !bid.is_my_bid) {
+                                return;
+                              }
+                              handleCancelBid(bid);
+                              setEditBid(bid);
+                              setShowBidModal(true);
+                            }}
+                          />                          
+                          <Trash2
+                            size={16}
+                            className={`${
+                                 order.is_on_team || !bid.is_my_bid
+                                    ? 'text-gray-400 cursor-not-allowed'
+                                    : 'text-blue-600 hover:text-blue-800 cursor-pointer' 
+                            }`}
+                            onClick={() => {
+                              if (order.is_on_team || !bid.is_my_bid) {
+                                return;
+                              }
+                              handleCancelBid(bid);
+                            }}
+                          />
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>             
             </table>
+            {showBidModal && (
+              <BidDialog
+                onClose={() => setShowBidModal(false)}
+                order={order}
+                existingBid={editBid}  // optional, to prefill bid price
+                onBidSubmit={() => {
+                  refetch();
+                  setShowBidModal(false);
+                  setEditBid(null); // reset
+                }}
+              />
+            )}
           </div>
-        ): null }
+        ): null }           
       <div>
           {renderContent()}
       </div>

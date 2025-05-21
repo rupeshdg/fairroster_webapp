@@ -1,6 +1,9 @@
+import { getApiBaseURL, getApiHeader } from '../Utils/helper';
+
 const LoginPage = () => {
   const handleLogin = () => {
-    window.location.href = 'https://api.example.com/auth/login';
+    //window.location.href = 'https://api.example.com/auth/login';
+    window.location.href = `${getApiBaseURL()}/auth/login`;
   };
 
   return (

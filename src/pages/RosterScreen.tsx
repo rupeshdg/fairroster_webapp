@@ -46,7 +46,11 @@ interface Player {
   uniform_number: number,
   is_on_team: boolean,
   is_borrowed: boolean,
+  borrowed_from: string,
+  borrowed_from_team: string,
   is_lended: boolean,
+  lended_to: string,
+  lended_to_team: string,
 	is_on_market: boolean,
 	start_date: string,
 	return_date: string
@@ -62,7 +66,7 @@ const RosterScreen = () => {
   //const [data, setData] = useState<PlayerData[] | null>(null);
   const token = localStorage.getItem('app_jwt');
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
-  const { app_colors } = getConfig();
+  const { app_colors, app_locale } = getConfig();
 
   const fetchRoster = async () => {
 
@@ -306,10 +310,12 @@ const RosterScreen = () => {
                     className={`border-t ${
                       isOnMarket
                         ? 'cursor-not-allowed'
+                        : player.is_borrowed
+                        ? 'text-red-600 cursor-pointer'
                         : 'cursor-pointer hover:bg-gray-100'
                     }`}
-                    style={isOnMarket ? { backgroundColor: app_colors.is_on_market } : {}}
-                    {...rowProps}
+                    style={isOnMarket ? { backgroundColor: app_colors.is_on_market } : undefined}
+                   {...rowProps}
                   >
                     <td className="p-2 break-words">{player.name}</td>
                     <td className="p-2">{player.player_team.toUpperCase()}</td>
@@ -318,7 +324,30 @@ const RosterScreen = () => {
                       {player?.points ? parseFloat(player.points).toFixed(2) : '- -'}
                     </td>
                     <td className="p-2">- -</td>
-                    <td className="p-2">- -</td>
+                    <td className="p-2">{player.return_date? (() => {
+                                try {
+                                  const [dateTimePart] = player.return_date.split(/ [A-Z]{3,4}$/);
+                                  const [datePart, timePart] = dateTimePart.split(' ');
+                                  const [month, day, year] = datePart.split('-');
+                                  const isoString = `${year}-${month}-${day}T${timePart}`;
+                                  const parsedDate = new Date(isoString);
+                                  if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+
+                                  return parsedDate
+                                    .toLocaleString(app_locale, {
+                                      month: '2-digit',
+                                      day: '2-digit'
+                                      //hour: '2-digit',
+                                      //minute: '2-digit',
+                                      //hour12: false,
+                                    })
+                                    .replace(',', '-')
+                                    .replace(' ', '');
+                                } catch {
+                                  return 'Invalid Date';
+                                }
+                              })()
+                              : '- -'}</td>
                   </tr>
                 );
               })}

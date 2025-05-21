@@ -1,5 +1,4 @@
 {
-    "apiBaseUrl": "https://api.example.com",
     "env": "devlopment",
     "order_on_market": 1,
     "order_expiry_time": "23:59",
