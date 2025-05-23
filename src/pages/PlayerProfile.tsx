@@ -21,7 +21,7 @@ const PlayerProfileScreen = () => {
   const [showOfferModal, setShowOfferModal] = useState(false);  
   const [askPrice, setAskPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
-  const {  order_type } = getConfig();
+  const {  order_type, app_locale } = getConfig();
   const initialHistoryLength = useRef(window.history.length);
 
   useEffect(() => {
@@ -160,21 +160,6 @@ const PlayerProfileScreen = () => {
         else {
             return (
               <div className="p-4 text-center text-xl text-orange-500">Enter Bid from market...</div>
-            /*
-            <div className="flex justify-center gap-4 mt-6">
-              <button 
-                onClick={() => setShowBidModal(true)}
-                className="bg-orange-500 text-white px-6 py-2 rounded">
-                Submit Bid
-              </button>
-              {showBidModal && (
-                  <BidDialog
-                    onClose={() => setShowBidModal(false)}
-                    order={order}
-                  />
-                )}
-            </div>
-            */
           );
         }
       }
@@ -246,6 +231,78 @@ const PlayerProfileScreen = () => {
                 );
             }}
         />
+        {player.is_borrowed && (
+          <div className="bg-blue-100 rounded-lg shadow-sm p-4 mt-2 mb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs text-gray-700 text-center">
+              <div>
+                <div className="font-bold text-red-600">Status</div>
+                <div className="text-gray-600">Borrowed</div>
+              </div>
+              <div>
+                <div className="font-bold text-red-600">Type</div>
+                <div className="text-gray-600">
+                  {player.order_type.toUpperCase() === 'OUTRIGHT' ? 'OTR' : player.order_type.toUpperCase()}
+                </div>
+              </div>
+              <div>
+                <div className="font-bold text-red-600">Cost</div>
+                <div className="text-gray-600">
+                  {player.order_type.toUpperCase() !== 'PVP' ? player.borrow_cost : '--'}
+                </div>
+              </div>
+              <div>
+                <div className="font-bold text-red-600">Owner</div>
+                <div className="text-gray-600">{player.borrowed_from_team}</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mt-4 text-xs text-gray-700 text-center">
+              <div>
+                <div className="font-bold text-red-600">Start Date</div>
+                <div className="text-gray-600">
+                  {(() => {
+                    try {
+                      const [dateTimePart] = player.start_date.split(/ [A-Z]{3,4}$/);
+                      const [datePart, timePart] = dateTimePart.split(' ');
+                      const [month, day, year] = datePart.split('-');
+                      const isoString = `${year}-${month}-${day}T${timePart}`;
+                      const parsedDate = new Date(isoString);
+                      if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+                      return parsedDate.toLocaleString(app_locale, {
+                        month: '2-digit',
+                        day: '2-digit'
+                      }).replace(',', '-').replace(' ', '');
+                    } catch {
+                      return 'Invalid Date';
+                    }
+                  })()}
+                </div>
+              </div>
+              <div>
+                <div className="font-bold text-red-600">Return Date</div>
+                <div className="text-gray-600">
+                  {(() => {
+                    try {
+                      const [dateTimePart] = player.return_date.split(/ [A-Z]{3,4}$/);
+                      const [datePart, timePart] = dateTimePart.split(' ');
+                      const [month, day, year] = datePart.split('-');
+                      const isoString = `${year}-${month}-${day}T${timePart}`;
+                      const parsedDate = new Date(isoString);
+                      if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+                      return parsedDate.toLocaleString(app_locale, {
+                        month: '2-digit',
+                        day: '2-digit'
+                      }).replace(',', '-').replace(' ', '');
+                    } catch {
+                      return 'Invalid Date';
+                    }
+                  })()}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <table className="table-auto border w-full max-w-md">
             <tbody>
             {/*

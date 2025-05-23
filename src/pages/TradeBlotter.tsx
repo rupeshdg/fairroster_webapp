@@ -1,4 +1,4 @@
-import {Fragment , useEffect, useState} from "react";
+import {Fragment , useEffect, useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../authContext';
@@ -67,6 +67,10 @@ const TradeBlotterScreen = () => {
   const [expandedTrade, setExpandedTrade] = useState<number | null>(null);
 
   const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
+  
+  const [searchTerm, setSearchTerm] = useState('');
+  const [highlightPlayerId, setHighlightPlayerId] = useState<string | null>(null);
+  const highlightedRowRef = useRef<HTMLTableRowElement>(null);
 
   
   const toggleTrade = (tradeId: number) => {
@@ -178,38 +182,70 @@ const TradeBlotterScreen = () => {
   return (
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 overflow-y-auto bg-white px-2 py-2">
-      <div className="text-center p-0">
-        <h1 className="text-xl font-semibold text-blue-600">Trade Blotter</h1>
-          <div className={`mt-2 mb-2 grid grid-cols-4 gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}>
-            <div>
-              <div className="font-bold text-gray-600">League</div>
-              <div className="text-gray-600">{league.league_name}</div>
+        <div className="text-center p-0">
+          <h1 className="text-xl font-semibold text-blue-600">Trade Blotter</h1>
+            <div className={`mt-2 mb-2 grid grid-cols-4 gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}>
+              <div>
+                <div className="font-bold text-gray-600">League</div>
+                <div className="text-gray-600">{league.league_name}</div>
+              </div>
+              <div>
+                <div className="font-bold text-gray-600">Game</div>
+                <div className="text-gray-600">{league.game_code.toUpperCase()}</div>
+              </div>
+              <div>
+                <div className="font-bold text-gray-600">Season</div>
+                <div className="text-gray-600">{league.season}</div>
+              </div>
+              <div>
+                <div className="font-bold text-gray-600">Commissioner</div>
+                <div className="text-gray-600">{league.manager}</div>
+              </div>          
             </div>
-            <div>
-              <div className="font-bold text-gray-600">Game</div>
-              <div className="text-gray-600">{league.game_code.toUpperCase()}</div>
-            </div>
-            <div>
-              <div className="font-bold text-gray-600">Season</div>
-              <div className="text-gray-600">{league.season}</div>
-            </div>
-            <div>
-              <div className="font-bold text-gray-600">Commissioner</div>
-              <div className="text-gray-600">{league.manager}</div>
-            </div>          
+            <div className="mt-4 flex flex-wrap justify-center gap-4 text-xs sm:text-sm text-blue-700">
+            <label className="flex items-center gap-1">
+              <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_cash)} onChange={() => handleCheckboxChange(order_type.player_vs_cash)} /> Player vs Cash
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_player)} onChange={() => handleCheckboxChange(order_type.player_vs_player)} /> Player vs Player
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.outright)} onChange={() => handleCheckboxChange(order_type.outright)} /> Outright
+            </label>
           </div>
-          <div className="mt-2 flex flex-wrap justify-center gap-4 text-xs sm:text-sm text-blue-700">
-          <label className="flex items-center gap-1">
-            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_cash)} onChange={() => handleCheckboxChange(order_type.player_vs_cash)} /> Player vs Cash
-          </label>
-          <label className="flex items-center gap-1">
-            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.player_vs_player)} onChange={() => handleCheckboxChange(order_type.player_vs_player)} /> Player vs Player
-          </label>
-          <label className="flex items-center gap-1">
-            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(order_type.outright)} onChange={() => handleCheckboxChange(order_type.outright)} /> Outright
-          </label>
         </div>
-        </div>
+        <div className="mb-4 mt-4 px-2 flex justify-center">
+        <input
+          type="text"
+          placeholder="Search trade by player name"
+          value={searchTerm}
+          onChange={(e) => {
+            const selectedName = e.target.value;
+            setSearchTerm(selectedName);
+
+            const found = filteredTrades.find(p => p.player_name.toLowerCase() === selectedName.toLowerCase());
+
+            if (found) {
+              setHighlightPlayerId(found.player_id);   // ✅ Mark player for highlight
+              setTimeout(() => {
+                highlightedRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100); // slight delay for DOM expansion
+            }
+          }}
+          className="w-full sm:w-1/2 px-4 py-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm"
+          list="player-suggestions"
+        />
+        <datalist id="player-suggestions">
+          {[...filteredTrades]
+            .filter((player, index, self) =>
+              player.player_name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+              index === self.findIndex(p => p.player_id === player.player_id) // unique only
+            )
+            .map((player) => (
+              <option key={player.player_id} value={player.player_name} />
+            ))}
+        </datalist>
+      </div>
         {tradeList && tradeList.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="min-w-full mt-2 table-auto border-collapse text-xs sm:text-sm">
@@ -219,14 +255,17 @@ const TradeBlotterScreen = () => {
                   <th className="p-1">Player</th>
                   <th className="p-1">Owner</th>
                   <th className="p-1">Winner</th>
-                  <th className="p-1">Ask</th>
-                  <th className="p-1">Bid</th>
+                  <th className="p-1">Txn Type</th>
                   <th className="p-1 text-center"> </th>
                 </tr>
               </thead>
               <tbody>
               {/* {[...tradeList] */}
                 {filteredTrades
+                  .filter(
+                      (p) =>
+                        p.player_name.toLowerCase().includes(searchTerm.toLowerCase())
+                    )
                   .sort((a, b) => {
                     const parseDate = (str) => {
                       if (!str) return 0;
@@ -270,9 +309,8 @@ const TradeBlotterScreen = () => {
                         </td>
                         <td className="p-1">{trade.player_name}</td>
                         <td className="p-1">{trade.player_team_abbr.toUpperCase()}</td>
-                        <td className="p-1">{trade.winner_team_abbr.toUpperCase()}</td>
-                        <td className="p-1">{trade.ask_price}</td>
-                        <td className="p-1">{trade.bid_price}</td>
+                        <td className="p-1 text-green-600 font-bold">{trade.winner_team_abbr.toUpperCase()}</td>
+                        <td className="p-1">{trade.order_type.toUpperCase()==='OUTRIGHT'?'OTR':trade.order_type.toUpperCase()}</td>
                         <td className="p-1 text-blue-600 cursor-pointer text-center" onClick={() => toggleTrade(trade.trade_id)}>
                           {expandedTrade === trade.trade_id ? '▲' : '▼'}
                         </td>

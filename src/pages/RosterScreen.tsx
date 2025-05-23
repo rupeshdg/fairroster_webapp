@@ -53,7 +53,10 @@ interface Player {
   lended_to_team: string,
 	is_on_market: boolean,
 	start_date: string,
-	return_date: string
+	return_date: string,
+  order_id: number,
+  order_type: string,
+  borrow_cost: number
 };
 
 const RosterScreen = () => {

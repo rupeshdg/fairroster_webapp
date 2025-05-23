@@ -164,8 +164,41 @@ const BidListScreen = () => {
     handleToken();
   }, [location.search, setUser, navigate]);
 
-  const handleCandelOrder = () => {
-    console.log("Inside handleCandelOrder...pending work")
+  const handleCandelOrder = async (order) => {
+
+    const apiHeader = getApiHeader();
+    const payload = {
+      order_id : order.order_id,
+      player_key : order.player_info.player_key
+    }
+    console.log("Inside handleCandelOrder.payload", payload);
+    try {
+        const res = await fetch(`${getApiBaseURL()}/auth/user/cancelorder?token=${apiHeader.token}`, {
+        method: 'POST',
+        headers: apiHeader.header,
+        body: JSON.stringify(payload),
+      });
+  
+      if (!res.ok) {
+        throw new Error(`Trade request failed: ${res.status}`);
+      }
+      const result = await res.json();
+      console.log('Order canceled :', result);
+      //refetch();
+      if ( order.order_type === order_type.player_vs_cash) {
+        navigate('/repomarket'); // ✅ Navigate to repo market page
+      }
+      if ( order.order_type === order_type.outright) {
+        navigate('/otrmarket'); // ✅ Navigate to repo market page
+      }
+      else {
+        navigate('/roster'); // ✅ Navigate to repo market page
+      }
+
+    } catch (err) {
+      console.error('Error cancelling order:', err);
+      alert('Failed to cancel order. Please try again.');
+    }
   }
 
   const handleCancelBid = async ( bid: BidInfo) => {
@@ -183,6 +216,7 @@ const BidListScreen = () => {
       }
       const result = await res.json();
       console.log('Trade submitted:', result);
+      refetch();
       //navigate('/roster'); // ✅ Navigate to roster page
 
     } catch (err) {
@@ -217,8 +251,12 @@ const BidListScreen = () => {
                     onClose={() => setShowBidModal(false)}
                     order={order}
                     onBidSubmit={() => {
-                      refetch();                // 🔁 Refresh bid list
-                      setShowBidModal(false);   // ✅ Optionally close modal here too
+                      if (editBid) {
+                        handleCancelBid(editBid);
+                        setEditBid(null);
+                      }
+                      refetch();
+                      setShowBidModal(false);
                     }}
                   />
                 )}
@@ -238,8 +276,12 @@ const BidListScreen = () => {
                     onClose={() => setShowBidModal(false)}
                     order={order}
                     onBidSubmit={() => {
-                      refetch();                // 🔁 Refresh bid list
-                      setShowBidModal(false);   // ✅ Optionally close modal here too
+                      if (editBid) {
+                        handleCancelBid(editBid);
+                        setEditBid(null);
+                      }
+                      refetch();
+                      setShowBidModal(false);
                     }}
                   />
                 )}
@@ -252,7 +294,7 @@ const BidListScreen = () => {
            <div className="px-4 py-3 bg-white shadow-md">
             <div className="flex justify-center gap-4">
               <button 
-                onClick={() => handleCandelOrder()}
+                onClick={() => handleCandelOrder(order)}
                 className="bg-orange-500 text-white px-6 py-2 rounded"
               >
                 Take Player Off Market
@@ -405,9 +447,9 @@ const BidListScreen = () => {
                             }`}
                             onClick={() => {
                               if (order.is_on_team || !bid.is_my_bid) {
+                                 
                                 return;
-                              }
-                              handleCancelBid(bid);
+                              }                              
                               setEditBid(bid);
                               setShowBidModal(true);
                             }}
@@ -431,18 +473,6 @@ const BidListScreen = () => {
                   ))}
               </tbody>             
             </table>
-            {showBidModal && (
-              <BidDialog
-                onClose={() => setShowBidModal(false)}
-                order={order}
-                existingBid={editBid}  // optional, to prefill bid price
-                onBidSubmit={() => {
-                  refetch();
-                  setShowBidModal(false);
-                  setEditBid(null); // reset
-                }}
-              />
-            )}
           </div>
         ): null }           
       <div>

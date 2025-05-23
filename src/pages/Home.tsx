@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserCircle } from 'lucide-react';
@@ -7,7 +7,7 @@ import { jwtDecode } from 'jwt-decode';
 import { getApiHeader, getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
 
-interface Player {
+interface PlayerXX {
   player_id: string;
   player_key: string;
   name: string;
@@ -24,8 +24,40 @@ interface Player {
   is_on_market: boolean,
   order_id: number,
   order_type: string,
-  is_on_team: boolean
+  is_on_team: boolean,
+  borrow_cost: number
 }
+
+interface Player {
+  fsr_team_id: number,
+  owner_id: string,
+  player_id : string,
+  player_key : string,
+  name : string,
+  player_team : string,
+  player_team_full: string,
+  position : string,
+  primary_position: string,
+  selected_position: string,
+  position_type: string,
+  player_profile_url : string,
+  headshots: string,
+  points : string , 
+  uniform_number: number,
+  is_on_team: boolean,
+  is_borrowed: boolean,
+  borrowed_from: string,
+  borrowed_from_team: string,
+  is_lended: boolean,
+  lended_to: string,
+  lended_to_team: string,
+	is_on_market: boolean,
+	start_date: string,
+	return_date: string,
+  order_id: number,
+  order_type: string,
+  borrow_cost: number
+};
 
 interface TeamData {
   team_key: string;
@@ -58,6 +90,17 @@ const HomeScreen = () => {
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { app_colors, order_type } = getConfig();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [highlightPlayerId, setHighlightPlayerId] = useState<string | null>(null);
+  const highlightedRowRef = useRef<HTMLTableRowElement>(null);
+
+  // clear highlight when clicking away
+  useEffect(() => {
+    const timer = setTimeout(() => setHighlightPlayerId(null), 5000);
+    return () => clearTimeout(timer);
+  }, [highlightPlayerId]);
+
 
   const toggleTeam = (teamKey: string) => {
     setExpandedTeam(prev => (prev === teamKey ? null : teamKey));
@@ -235,6 +278,41 @@ const HomeScreen = () => {
             <div className="text-gray-600">{league.num_team}</div>
           </div>
       </div>
+      <div className="mb-4 px-2 flex justify-center">
+        <input
+          type="text"
+          placeholder="Search player by name"
+          value={searchTerm}
+          onChange={(e) => {
+            const selectedName = e.target.value;
+            setSearchTerm(selectedName);
+
+            const found = team.flatMap(t => t.player_list.map(p => ({ ...p, team_key: t.team_key })))
+              .find(p => p.name.toLowerCase() === selectedName.toLowerCase());
+
+            if (found) {
+              setExpandedTeam(found.team_key);         // ✅ Expand the team
+              setHighlightPlayerId(found.player_id);   // ✅ Mark player for highlight
+              setTimeout(() => {
+                highlightedRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100); // slight delay for DOM expansion
+            }
+          }}
+          className="w-full sm:w-1/2 px-4 py-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm"
+          list="player-suggestions"
+        />
+        <datalist id="player-suggestions">
+          {[...team]
+            .flatMap(t => t.player_list)
+            .filter((player, index, self) =>
+              player.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+              index === self.findIndex(p => p.player_id === player.player_id) // unique only
+            )
+            .map((player) => (
+              <option key={player.player_id} value={player.name} />
+            ))}
+        </datalist>
+      </div>
       {[...team]
         .sort((a, b) => (b.is_my_team === true ? 1 : 0) - (a.is_my_team === true ? 1 : 0))
         .map((team) => (
@@ -269,7 +347,11 @@ const HomeScreen = () => {
                 </thead>
                 <tbody>
                   {[...team.player_list]
-                    .filter((p) => player_order.includes(p.position)) // optional: exclude unknown positions
+                    .filter(
+                      (p) =>
+                        player_order.includes(p.position) &&
+                        p.name.toLowerCase().includes(searchTerm.toLowerCase())
+                    )
                     .sort((a, b) => {
                       const posA = player_order.indexOf(a.position);
                       const posB = player_order.indexOf(b.position);
@@ -283,7 +365,9 @@ const HomeScreen = () => {
                     }).map((player) => (
                     <tr 
                         key={player.player_id} 
-                        className="hover:bg-blue-100"
+                        className={`border-t ${
+                            player.is_borrowed ? 'text-red-600' : 'hover:bg-blue-100'
+                          } ${player.player_id === highlightPlayerId ? 'bg-yellow-100' : ''}`}
                         style={player.is_on_market ? { backgroundColor: app_colors.is_on_market } : {}}
                         onClick={() => isMobile && handlePlayerClick(player)}
                         onDoubleClick={() => !isMobile && handlePlayerClick(player)}

@@ -21,7 +21,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
 
   useEffect(() => {
     if (order) {
-      console.log('Order info received in dialog:', order);
+      //console.log('Order info received in dialog:', order);
       // optionally pre-fill form values using order info
     }
   }, [order]);
