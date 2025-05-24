@@ -93,6 +93,7 @@ const HomeScreen = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightPlayerId, setHighlightPlayerId] = useState<string | null>(null);
+  const [matchedPlayer, setMatchedPlayer] = useState<any | null>(null);
   const highlightedRowRef = useRef<HTMLTableRowElement>(null);
 
   // clear highlight when clicking away
@@ -284,34 +285,41 @@ const HomeScreen = () => {
           placeholder="Search player by name"
           value={searchTerm}
           onChange={(e) => {
-            const selectedName = e.target.value;
-            setSearchTerm(selectedName);
+            const value = e.target.value;
+            setSearchTerm(value);
 
-            const found = team.flatMap(t => t.player_list.map(p => ({ ...p, team_key: t.team_key })))
-              .find(p => p.name.toLowerCase() === selectedName.toLowerCase());
+            const matched = team
+              .flatMap(t =>
+                t.player_list.map(p => ({ ...p, team_key: t.team_key }))
+              )
+              .find(p => p.name.toLowerCase().includes(value.toLowerCase()));
 
-            if (found) {
-              setExpandedTeam(found.team_key);         // ✅ Expand the team
-              setHighlightPlayerId(found.player_id);   // ✅ Mark player for highlight
+            setMatchedPlayer(matched || null);
+            if (matched) {
+              setExpandedTeam(matched.team_key);
+              setHighlightPlayerId(matched.player_id);
+              setTimeout(() => {
+                highlightedRowRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'center'
+                });
+              }, 100);
+            } else {
+              setHighlightPlayerId(null); // clear highlight if no match
+            }
+          }}
+          
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && matchedPlayer) {
+              setExpandedTeam(matchedPlayer.team_key);
+              setHighlightPlayerId(matchedPlayer.player_id);
               setTimeout(() => {
                 highlightedRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 100); // slight delay for DOM expansion
+              }, 100);
             }
           }}
           className="w-full sm:w-1/2 px-4 py-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm"
-          list="player-suggestions"
         />
-        <datalist id="player-suggestions">
-          {[...team]
-            .flatMap(t => t.player_list)
-            .filter((player, index, self) =>
-              player.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
-              index === self.findIndex(p => p.player_id === player.player_id) // unique only
-            )
-            .map((player) => (
-              <option key={player.player_id} value={player.name} />
-            ))}
-        </datalist>
       </div>
       {[...team]
         .sort((a, b) => (b.is_my_team === true ? 1 : 0) - (a.is_my_team === true ? 1 : 0))
