@@ -11,3 +11,4 @@ export function normalizeDateToUTC(input) {
   // Return ISO string (always UTC)
   return date.toISOString(); // e.g., "2025-05-09T20:00:00.000Z"
 }
+

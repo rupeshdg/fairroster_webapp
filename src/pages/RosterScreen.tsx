@@ -5,6 +5,7 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
+import { useAppConfig } from '../context/ConfigProvider';
 
 interface PlayerData {
   manager : string,
@@ -17,7 +18,8 @@ interface PlayerData {
     game_code : string,
     url : string,
     season: string,
-    game_settings: {}
+    game_settings: {},
+    league_settings: {}
   },
   team_info: {    
     team_key: string,
@@ -70,7 +72,8 @@ const RosterScreen = () => {
   const token = localStorage.getItem('app_jwt');
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const { app_colors, app_locale } = getConfig();
-
+  const appConfig= useAppConfig();
+  
   const fetchRoster = async () => {
 
     const apiHeader = getApiHeader();
@@ -240,13 +243,16 @@ const RosterScreen = () => {
     return <div className="p-4 text-center text-gray-500">Loading roster...</div>;
   }
   
+
   const manager = data.manager;
   const team = data.team_info[0];
   const league = data.league_info;
   const players = data.player_list;
-  const player_order = league.game_settings?.player_order || null;
-  //console.log("Fetched data:", data);
-  //console.log("Fetched team:", team);
+
+  const player_order = appConfig?.game_settings?.player_order.join(', ') || null;
+
+  console.log("Player Order: ",appConfig?.game_settings?.player_order)
+  console.log("Player Order joined : ",appConfig?.game_settings?.player_order.join(', '))
 
   return (
     <div className="flex flex-col min-h-screen bg-white px-0">

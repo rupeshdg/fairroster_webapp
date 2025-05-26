@@ -1,7 +1,5 @@
 {
     "env": "devlopment",
-    "order_on_market": 1,
-    "order_expiry_time": "23:59",
     "app_locale": "en-US",
     "order_type" :{
         "player_vs_cash": "pvc",
@@ -21,6 +19,7 @@
         "pending": "pending", 
         "canceled": "canceled",
         "accepted": "accepted", 
-        "rejected": "rejected"
+        "rejected": "rejected",
+        "expired" : "expired"
     }   
 }

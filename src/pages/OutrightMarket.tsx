@@ -219,7 +219,7 @@ const Market = () => {
           <tbody>
             {filteredOrders.map((order: OrderInfo, index: number) => 
             {
-              //console.log("OTRmkt.order.player_id :", order.player_id );
+              //console.log("OTRmkt.order.order_expiry :", order.order_expiry );
               //console.log("OTRmkt.highlightPlayerId:", highlightPlayerId );
               const isOnTeam = order.is_on_team === true;
               return (

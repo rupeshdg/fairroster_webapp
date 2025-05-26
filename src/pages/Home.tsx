@@ -6,6 +6,7 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader, getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
+import { useAppConfig } from '../context/ConfigProvider';
 
 interface PlayerXX {
   player_id: string;
@@ -76,7 +77,9 @@ interface LeagueData {
     game_code: string;
     season: string;
     url: string;
-    game_settings: {}
+    is_commisioner: boolean,
+    game_settings: {},
+    league_settings: {}
   };
   team_data: TeamData[];
 }
@@ -90,7 +93,8 @@ const HomeScreen = () => {
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { app_colors, order_type } = getConfig();
-
+  const appConfig = useAppConfig();
+  const [rapidOrder, setRapidOrder] = useState<boolean>(appConfig?.league_settings?.rapid_order ?? false);
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightPlayerId, setHighlightPlayerId] = useState<string | null>(null);
   const [matchedPlayer, setMatchedPlayer] = useState<any | null>(null);
@@ -226,14 +230,39 @@ const HomeScreen = () => {
     
   };
 
+  // 🔁 Call backend to toggle rapid order flag
+const toggleRapidOrder = async () => {
+  try {
+    const apiHeader = getApiHeader();
+    const res = await fetch(`${getApiBaseURL()}/auth/user/switchrmarket`, {
+      method: 'POST',
+      headers: {
+        ...apiHeader.header,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ rapid_order: !rapidOrder }),
+    });
+
+    if (!res.ok) throw new Error('Failed to update rapid order flag');
+
+    // ✅ Refresh config from backend
+    //await refreshConfig();
+
+    setRapidOrder(!rapidOrder);
+
+  } catch (err) {
+    console.error('Toggle error:', err);
+    alert('Failed to update rapid market setting.');
+  }
+};
+
   if (loading || isLoading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading home...</div>;
   }
 
   const league = data.league_data;
   const team = data.team_data;
-  const player_order = league.game_settings?.player_order || null;
-  //console.log("league :",league);
+  const player_order = appConfig?.game_settings?.player_order.join(', ') || null;
 
   return (
     <div className="max-w-full px-4 py-2">
@@ -279,7 +308,24 @@ const HomeScreen = () => {
             <div className="text-gray-600">{league.num_team}</div>
           </div>
       </div>
-      <div className="mb-4 px-2 flex justify-center">
+      {/* 🔁 Toggle for Rapid Market */}
+      <div className="px-2 flex justify-center items-center gap-2">
+        <span className="text-sm text-gray-700 font-medium">Rapid Market : </span>
+        <label className="relative inline-flex items-center cursor-pointer">
+          <input
+            type="checkbox"
+            className="sr-only peer"
+            checked={rapidOrder}
+            onChange={toggleRapidOrder}
+          />
+          <div className="w-11 h-6 bg-red-500 peer-focus:outline-none rounded-full peer peer-checked:bg-green-500 transition-all duration-200"></div>
+          <div className="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-200 transform peer-checked:translate-x-full"></div>
+        </label>
+        <span className={`text-sm font-semibold ${rapidOrder ? 'text-green-600' : 'text-red-600'}`}>
+          {rapidOrder ? 'ON' : 'OFF'}
+        </span>
+      </div>
+      <div className="mb-4 mt-4 px-2 flex justify-center">
         <input
           type="text"
           placeholder="Search player by name"

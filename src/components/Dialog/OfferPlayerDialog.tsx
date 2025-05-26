@@ -2,7 +2,8 @@ import { useState,useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DatePicker from 'react-datepicker';
 import { getConfig } from '../../Utils/config'
-import { getApiBaseURL, getApiHeader } from '../../Utils/helper';
+import { getApiBaseURL, getApiHeader, parseDuration } from '../../Utils/helper';
+import { useAppConfig } from '../../context/ConfigProvider';
 import 'react-datepicker/dist/react-datepicker.css';
 
 interface OfferPlayerDialogProps {
@@ -13,8 +14,9 @@ interface OfferPlayerDialogProps {
 const OfferPlayerDialog: React.FC<OfferPlayerDialogProps> = ({ onClose, order }) => {
   const [bidPrice, setBidPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
-  const { order_on_market, order_type, app_locale } = getConfig();
+  const { order_type, app_locale } = getConfig();
   const navigate = useNavigate();
+  const appConfig = useAppConfig();
 
   useEffect(() => {
     if (order) {
@@ -23,15 +25,22 @@ const OfferPlayerDialog: React.FC<OfferPlayerDialogProps> = ({ onClose, order })
     }
   }, [order]);
 
-  // ✅ Auto-set expiry date on mount
+ // ✅ Auto-set expiry date on mount
   useEffect(() => {
   if (!expiryDate) {
     const newExpiry = new Date();
-    newExpiry.setDate(newExpiry.getDate() + order_on_market);
+    if ( appConfig?.league_settings?.rapid_order ){
+      //newExpiry.setDate(newExpiry.getDate() + durationMs);
+      newExpiry.setTime(newExpiry.getTime() + parseDuration(appConfig?.league_settings.rapid_order_on_market));
+    }else {
+      const [hours, minutes, seconds] = appConfig?.league_settings.order_expiry_time.split(':').map(Number);
+      newExpiry.setHours(hours || 0, minutes || 0, seconds || 0, 0);
+      newExpiry.setTime(newExpiry.getTime() + parseDuration(appConfig?.league_settings?.order_on_market));
+    }
     setExpiryDate(newExpiry);
   }
   }, [expiryDate]);
-
+  
   const handleSubmit = async (payload: any) => {
     console.log("handleSubmit.trade.payload :",payload);
    

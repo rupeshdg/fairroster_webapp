@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { loadConfig, getConfig } from './Utils/config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { persistQueryClient } from '@tanstack/react-query-persist-client';
+import { ConfigProvider } from './context/ConfigProvider'
 //import * as PersistClient from '@tanstack/react-query-persist-client';
 //Load Locale Once at App Startup
 import { registerLocale } from 'react-datepicker';
@@ -50,9 +51,11 @@ loadConfig().then(() => {
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>
         <TimezoneProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
+           <ConfigProvider>
+            <AuthProvider> 
+                <App />            
+            </AuthProvider>
+          </ConfigProvider>
         </TimezoneProvider>
       </QueryClientProvider>
     </React.StrictMode>
