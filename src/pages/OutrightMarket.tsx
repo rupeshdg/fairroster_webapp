@@ -156,15 +156,23 @@ const Market = () => {
     //Player vs PLayer
     //Player vs Cash
     //Outright
-    if ( order.is_on_team || order.bid_count ) {
+    if ( order.is_on_team || order.bid_count || 
+        (order.market_type === market_type.player && order.player_list?.length > 1)
+    ) {
       navigate(`/bids/${order.order_id}`, { state: { order } });
     }
     else {
       //Pass fromState received from Home to PlayerProfile
       navigate(`/player/${order.player_id}`, { state: { order  } });
-
     }
   };
+
+  const handlePlayerListClick = (player) => {
+    //Pass fromState received from Home to PlayerProfile
+    navigate(`/player/${player.player_id}`, { state: { player  } });
+  
+  };
+  
 
   const handleCheckboxChange = (type: string) => {
     setSelectedTypes((prev) => prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]);
@@ -318,7 +326,16 @@ const Market = () => {
                           </thead>
                           <tbody>
                             {order.player_list.map((p, idx) => (
-                              <tr key={idx} className="text-gray-700">
+                              <tr 
+                              key={idx} 
+                              className="text-gray-700"
+                              id={`player-${p.player_id}`}
+                              ref={(el) => {
+                                if (el) rowRefs.current[p.player_id] = el;
+                              }}
+                              onClick={() => isMobile && handlePlayerListClick(p)}
+                              onDoubleClick={() => !isMobile && handlePlayerListClick(p)}
+                              >
                                 <td className="p-1 border">{p.name}</td>
                                 <td className="p-1 border">{p.player_team?.toUpperCase() || '--'}</td>
                                 <td className="p-1 border">{p.primary_position}</td>

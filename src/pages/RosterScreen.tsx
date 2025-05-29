@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
+import { fetchRoster } from '../api/fsrApi';
 import { getConfig } from '../Utils/config'
 import { useAppConfig } from '../context/ConfigProvider';
 
@@ -74,6 +75,8 @@ const RosterScreen = () => {
   const { app_colors, app_locale } = getConfig();
   const appConfig= useAppConfig();
   
+/*
+  //moved to ./api/fsrApi.ts
   const fetchRoster = async () => {
 
     const apiHeader = getApiHeader();
@@ -94,7 +97,7 @@ const RosterScreen = () => {
     console.log("Refreshing roster cache..with.",results)
     return results.roster_data;
   };
-  
+*/  
 /*
   const fetchRoster = async () => {
     const token = localStorage.getItem('app_jwt');
@@ -127,9 +130,9 @@ const RosterScreen = () => {
   } = useQuery({
     queryKey: ['roster'],
     queryFn: fetchRoster,
-    //cacheTime: 30 * 60 * 1000,
+    cacheTime: 30 * 60 * 1000,
     //staleTime: Infinity,
-    cacheTime: 0,           // Disable cache
+    //cacheTime: 0,           // Disable cache
     staleTime: 60 * 1000,           // 1min stale , 0 means Always considered stale
     enabled: !!user
   });

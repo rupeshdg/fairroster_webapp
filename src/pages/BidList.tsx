@@ -1,6 +1,7 @@
-import {useEffect, useState} from "react";
+import {useEffect, useState, useRef, Fragment} from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { Edit, Trash2 } from 'lucide-react';
@@ -13,7 +14,8 @@ interface BidInfo {
   bidder_team : string,
   bid_price : number,
   bid_at : string,
-  is_my_bid: boolean
+  is_my_bid: boolean,
+  player_list: any
 };
 
 interface LeagueInfo {
@@ -25,6 +27,7 @@ interface LeagueInfo {
 interface OrderInfo {
   order_id: number,
   order_type: string, 
+  market_type: string,
   orderby_type: string,
   player_team_abbr: string,
   player_name: string,
@@ -54,7 +57,9 @@ const BidListScreen = () => {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
-  const {  app_locale, order_type, app_colors } = getConfig();
+  const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
+
+  const {  app_locale, order_type, market_type } = getConfig();
 
   const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
   const token = localStorage.getItem('app_jwt');
@@ -66,6 +71,8 @@ const BidListScreen = () => {
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
   const [editBid, setEditBid] = useState<BidInfo | null>(null);
+   const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
+  
   
   const fetchBids = async () => {
     const apiHeader = getApiHeader();
@@ -225,6 +232,19 @@ const BidListScreen = () => {
     }
   };
 
+  const handlePlayerClick = ( player ) => {
+    //Pass fromState received from Home to PlayerProfile
+    navigate(`/player/${player.player_id}`, { state: { player  } });
+  };
+
+  const toggleExpanded = (id: number) => {
+    setExpandedRows(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
+  
+
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading bids...</div>;
   }
@@ -312,9 +332,48 @@ const BidListScreen = () => {
           <div className="flex flex-col items-center w-full">
             <div className="font-bold text-sm text-gray-600 text-center">Active Bids for</div>
           </div>
+
+          { (order.market_type === market_type.player && order.player_list?.length > 1 )
+          ?
+          (
+            <div>
+              <table className="w-full text-xs border mt-4">
+                <thead className="bg-blue-200">
+                  <tr>
+                    <th className="p-1 border">Name</th>
+                    <th className="p-1 border">Team</th>
+                    <th className="p-1 border">Position</th>
+                    <th className="p-1 border">Points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.player_list.map((player, idx) => (
+                    <tr 
+                    key={idx} 
+                    className="text-gray-700"
+                    id={`player-${player.player_id}`}
+                    ref={(el) => {
+                      if (el) rowRefs.current[player.player_id] = el;
+                    }}
+                    onClick={() => isMobile && handlePlayerClick(player)}
+                    onDoubleClick={() => !isMobile && handlePlayerClick(player)}
+                    >
+                      <td className="p-1 border">{player.name}</td>
+                      <td className="p-1 border">{player.player_team?.toUpperCase() || '--'}</td>
+                      <td className="p-1 border">{player.primary_position}</td>
+                      <td className="p-1 border">{player.points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            
+            </div>
+          )
+          :( 
           <div>
-                <div className="font-bold text-xl text-blue-600 text-center">{orderInfo.player_name}</div>
+              <div className="font-bold text-xl text-blue-600 text-center">{orderInfo.player_name}</div>
           </div>
+          )}
           {orderInfo && (
             <div
               className={`mt-4 mb-2 grid ${
@@ -340,7 +399,7 @@ const BidListScreen = () => {
 
               <div>
                 <div className="font-bold text-gray-600">Ask Price</div>
-                <div className="text-gray-600">{orderInfo.ask_price}</div>
+                <div className="text-gray-600">{orderInfo?.ask_price || '--'}</div>
               </div>
 
               <div>
@@ -388,12 +447,13 @@ const BidListScreen = () => {
                   */}
                   <th className="p-1 whitespace-nowrap">Bid</th>
                   <th className="p-1 whitespace-nowrap text-center">Actions</th>
+                  <th className="p-1 text-center"> </th>        
                 </tr>
               </thead>
               <tbody>
                 {[...bidList]
                   .sort((a, b) => {
-                    const parseDate = (str) => {
+                    const parseDate = (str: string) => {
                       if (!str) return 0;
                       try {
                         const [dateTimePart] = str.split(/ [A-Z]{3,4}$/);
@@ -408,70 +468,127 @@ const BidListScreen = () => {
                     return parseDate(b.bid_at) - parseDate(a.bid_at);
                   })
                   .map((bid: BidInfo, index: number) => (
-                    <tr key={index} className="border-t">
-                      <td className="p-1">
-                        {(() => {
-                          try {
-                            const [dateTimePart] = bid.bid_at.split(/ [A-Z]{3,4}$/);
-                            const [datePart, timePart] = dateTimePart.split(' ');
-                            const [month, day, year] = datePart.split('-');
-                            const isoString = `${year}-${month}-${day}T${timePart}`;
-                            const parsedDate = new Date(isoString);
-                            if (isNaN(parsedDate.getTime())) return 'Invalid Date';
-                            return parsedDate
-                              .toLocaleString(app_locale, {
-                                month: '2-digit',
-                                day: '2-digit',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                hour12: false,
-                              })
-                              .replace(',', '-')
-                              .replace(' ', '');
-                          } catch {
-                            return 'Invalid Date';
-                          }
-                        })()}
-                      </td>
-                      <td className="p-1">{bid.bid_price}</td>
-                      {/*
-                        <td className="p-1 break-words">{bid.bidder_team.toUpperCase()}</td>
-                      */}
-                      <td className="p-1 text-center flex gap-2 items-center justify-center">
-                        <Edit
-                            size={16}
-                            className={`${
-                              order.is_on_team || !bid.is_my_bid
-                                    ? 'text-gray-400 cursor-not-allowed'
-                                    : 'text-blue-600 hover:text-blue-800 cursor-pointer'
-                            }`}
-                            onClick={() => {
-                              if (order.is_on_team || !bid.is_my_bid) {
-                                 
-                                return;
-                              }                              
-                              setEditBid(bid);
-                              setShowBidModal(true);
-                            }}
-                          />                          
-                          <Trash2
-                            size={16}
-                            className={`${
-                                 order.is_on_team || !bid.is_my_bid
-                                    ? 'text-gray-400 cursor-not-allowed'
-                                    : 'text-blue-600 hover:text-blue-800 cursor-pointer' 
-                            }`}
-                            onClick={() => {
-                              if (order.is_on_team || !bid.is_my_bid) {
-                                return;
-                              }
-                              handleCancelBid(bid);
-                            }}
-                          />
-                      </td>
-                    </tr>
+                    <Fragment key={bid.bid_id || index}>
+                      <tr className="border-t">
+                        <td className="p-1 text-xs">
+                          {(() => {
+                            try {
+                              const [dateTimePart] = bid.bid_at.split(/ [A-Z]{3,4}$/);
+                              const [datePart, timePart] = dateTimePart.split(' ');
+                              const [month, day, year] = datePart.split('-');
+                              const isoString = `${year}-${month}-${day}T${timePart}`;
+                              const parsedDate = new Date(isoString);
+                              if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+                              return parsedDate
+                                .toLocaleString(app_locale, {
+                                  month: '2-digit',
+                                  day: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: false,
+                                })
+                                .replace(',', '-')
+                                .replace(' ', '');
+                            } catch {
+                              return 'Invalid Date';
+                            }
+                          })()}
+                        </td>
+
+                        <td className="p-1">
+                          {bid?.bid_price
+                            ? bid.bid_price
+                            : `${bid.player_list.length} Player${bid.player_list.length > 1 ? 's' : ''}`}
+                        </td>
+
+                        <td className="p-1 text-center">
+                          <div className="flex gap-2 items-center justify-center">
+                            <Edit
+                              size={16}
+                              className={`${
+                                order.is_on_team || !bid.is_my_bid
+                                  ? 'text-gray-400 cursor-not-allowed'
+                                  : 'text-blue-600 hover:text-blue-800 cursor-pointer'
+                              }`}
+                              onClick={() => {
+                                if (order.is_on_team || !bid.is_my_bid) return;
+                                setEditBid(bid);
+                                setShowBidModal(true);
+                              }}
+                            />
+                            <Trash2
+                              size={16}
+                              className={`${
+                                order.is_on_team || !bid.is_my_bid
+                                  ? 'text-gray-400 cursor-not-allowed'
+                                  : 'text-blue-600 hover:text-blue-800 cursor-pointer'
+                              }`}
+                              onClick={() => {
+                                if (order.is_on_team || !bid.is_my_bid) return;
+                                handleCancelBid(bid);
+                              }}
+                            />
+                          </div>
+                        </td>
+
+                        <td className="p-1 flex justify-center text-center">
+                          {order.market_type === 'player' && bid.player_list?.length > 0 && (
+                            <span
+                              className="ml-2 text-blue-600 hover:text-blue-800 cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleExpanded(bid.bid_id);
+                              }}
+                            >
+                              {expandedRows[bid.bid_id] ? (
+                                <ChevronUp size={20} />
+                              ) : (
+                                <ChevronDown size={20} />
+                              )}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+
+                      {expandedRows[bid.bid_id] && (
+                        <tr>
+                          <td colSpan={4} className="px-8 bg-yellow-50 p-2">
+                            <table className="w-full text-xs border mt-1">
+                              <thead className="bg-yellow-200">
+                                <tr>
+                                  <th className="p-1 border">Name</th>
+                                  <th className="p-1 border">Team</th>
+                                  <th className="p-1 border">Position</th>
+                                  <th className="p-1 border">Points</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {bid.player_list.map((p, idx) => (
+                                  <tr
+                                    key={p.player_id || idx}
+                                    className="text-gray-700"
+                                    id={`player-${p.player_id}`}
+                                    ref={(el) => {
+                                      if (el) rowRefs.current[p.player_id] = el;
+                                    }}
+                                    onClick={() => isMobile && handlePlayerListClick(p)}
+                                    onDoubleClick={() => !isMobile && handlePlayerListClick(p)}
+                                  >
+                                    <td className="p-1 border">{p.name}</td>
+                                    <td className="p-1 border">{p.player_team?.toUpperCase() || '--'}</td>
+                                    <td className="p-1 border">{p.primary_position}</td>
+                                    <td className="p-1 border">{p.points}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))}
-              </tbody>             
+              </tbody>
+       
             </table>
           </div>
         ): null }           
