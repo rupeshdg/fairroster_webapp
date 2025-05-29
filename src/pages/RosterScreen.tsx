@@ -235,8 +235,11 @@ const RosterScreen = () => {
   }, [user]);
   */
   
-  const handlePlayerClick = (player: Player) => {
-    navigate(`/player/${player.player_id}`, { state: { player } });
+  const handlePlayerClick = (player: Player, players?: [Player]) => {
+    
+    const player_list =  data.player_list;
+    const league_key = data.league_info.league_key;
+    navigate(`/player/${player.player_id}`, { state: { player , league_key, player_list } });
   };
 
   if (loading || !data) {
@@ -309,8 +312,8 @@ const RosterScreen = () => {
                 const rowProps = isOnMarket
                   ? {}
                   : {
-                      onClick: () => isMobile && handlePlayerClick(player),
-                      onDoubleClick: () => !isMobile && handlePlayerClick(player),
+                      onClick: () => isMobile && handlePlayerClick(player, players),
+                      onDoubleClick: () => !isMobile && handlePlayerClick(player, players),
                     };
 
                 return (

@@ -1,5 +1,6 @@
 import { useState,useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import DatePicker from 'react-datepicker';
 import { getConfig } from '../../Utils/config'
 import { getApiBaseURL, getApiHeader, parseDuration } from '../../Utils/helper';
@@ -9,12 +10,18 @@ import 'react-datepicker/dist/react-datepicker.css';
 interface TradeDialogProps {
   onClose: () => void;
   player: any; // You can define a proper Player type/interface here
+  league_key?: string;
+  player_list?: any[];
 }
 
-const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player }) => {
+const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, player_list }) => {
   const [askPrice, setAskPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
-  const { order_type, app_locale } = getConfig();
+  const [offerType, setOfferType] = useState<'cash' | 'player'>('cash');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
+
+  const { order_type, app_locale, market_type } = getConfig();
   const navigate = useNavigate();
   const appConfig = useAppConfig();
 
@@ -24,6 +31,13 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player }) => {
       // optionally pre-fill form values using player info
     }
   }, [player]);
+
+  useEffect(() => {
+    if (player_list) {
+      console.log('player_list received in dialog:', player_list);
+      // optionally pre-fill form values using player info
+    }
+  }, [player_list]);
 
   // ✅ Auto-set expiry date on mount
   useEffect(() => {
@@ -47,12 +61,21 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player }) => {
    
     const apiHeader = getApiHeader();
     try {
-        const res = await fetch(`${getApiBaseURL()}/auth/user/posttrade?token=${apiHeader.token}`, {
-          
+    
+      let api_url = null;
+      if ( payload.offer_type === market_type.cash ) {
+          api_url = `${getApiBaseURL()}/auth/user/posttrade?token=${apiHeader.token}`;
+      }
+      else {
+          api_url = `${getApiBaseURL()}/auth/user/postplayertrade?token=${apiHeader.token}`
+      }
+
+      const res = await fetch(api_url, {            
         method: 'POST',
         headers: apiHeader.header,
         body: JSON.stringify(payload),
       });
+        
   
       if (!res.ok) throw new Error(`Trade request failed: ${res.status}`);
       const result = await res.json();
@@ -81,23 +104,125 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player }) => {
         <h2 className="text-lg font-semibold mb-6 text-center">Trade Offer</h2>
 
         <div className="space-y-6">
-          {/* Ask Price Field */}
-          <div>
-            <label htmlFor="askPrice" className="block mb-1 text-left font-medium w-full">
-              Ask Price
-            </label>
-            <div className="flex justify-start items-center w-full relative">
-              <span className="absolute left-2 text-gray-500">$</span>
+
+          {/* Offer Type Radio Buttons */}
+          <div className="flex gap-6 items-center">
+            <label className="inline-flex items-center">
               <input
-                id="askPrice"
-                type="number"
-                value={askPrice}
-                onChange={(e) => setAskPrice(e.target.value)}
-                placeholder="Enter your ask price"
-                className="border pl-6 pr-2 py-1 w-3/4 rounded"
+                type="radio"
+                name="offerType"
+                value="cash"
+                checked={offerType === 'cash'}
+                onChange={() => setOfferType('cash')}
+                className="form-radio text-blue-600"
               />
-            </div>
+              <span className="ml-2 text-gray-700">For Cash</span>
+            </label>
+            <label className="inline-flex items-center">
+              <input
+                type="radio"
+                name="offerType"
+                value="player"
+                checked={offerType === 'player'}
+                onChange={() => {
+                  setOfferType('player');
+                  setSelectedPlayerIds([player.player_id]);
+                }}
+                className="form-radio text-blue-600"
+              />
+              <span className="ml-2 text-gray-700">For Player</span>
+            </label>
           </div>
+
+          {/* Ask Price Field */}
+          {offerType === 'cash' ? (
+            <div>
+              <label htmlFor="askPrice" className="block mb-1 text-left font-medium w-full">
+                Ask Price
+              </label>
+              <div className="flex justify-start items-center w-full relative">
+                <span className="absolute left-2 text-gray-500">$</span>
+                <input
+                  id="askPrice"
+                  type="number"
+                  value={askPrice}
+                  onChange={(e) => setAskPrice(e.target.value)}
+                  placeholder="Enter your ask price"
+                  className="border pl-6 pr-2 py-1 w-3/4 rounded"
+                />
+              </div>
+            </div>
+          )
+          :
+          (
+            <div>
+              <div>
+                <label htmlFor="trading_player" className="block mb-1 text-left font-medium w-full">
+                  Trading Player : {player.name} ({player.primary_position})
+                </label>
+                
+              </div>
+              {/* Multi-select player dropdown */}
+                {Array.isArray(player_list) && player_list.length > 0 && (
+                  <div className="mt-6">
+                    <label className="block mb-1 text-left font-medium text-gray-700">
+                      Add Players to Offer (Optional)
+                    </label>
+
+                    <div className="relative">
+                      {/* Dropdown button */}
+                      <button
+                        type="button"
+                        className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
+                        onClick={() => setDropdownOpen((prev) => !prev)}
+                      >
+                        <span>
+                          {selectedPlayerIds.length > 0
+                            ? `${selectedPlayerIds.length} player(s) selected`
+                            : 'Select players'}
+                        </span>
+                        {dropdownOpen ? (
+                          <ChevronUp className="w-4 h-4 text-gray-600" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-gray-600" />
+                        )}
+                      </button>
+
+                      {/* Dropdown menu */}
+                      {dropdownOpen && (
+                        <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
+                          {player_list.map((p) => (
+                            <label
+                              key={p.player_id}
+                              className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                              onClick={() => {
+                                setSelectedPlayerIds((prev) =>
+                                  prev.includes(p.player_id)
+                                    ? prev.filter((id) => id !== p.player_id)
+                                    : [...prev, p.player_id]
+                                );
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selectedPlayerIds.includes(p.player_id)}
+                                onChange={() => {}}
+                                className="form-checkbox text-blue-600 mr-2"
+                              />
+                              <span className="text-sm text-gray-800">
+                                {p.name} ({p.primary_position})
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          }
+        
 
           {/* Expiry Date Field */}
           <div>
@@ -131,11 +256,14 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player }) => {
         <button
           onClick={() => {
             const payload = {
+              league_key: league_key,
               owner_id: player.owner_id,
               team_id: player.fsr_team_id,
               player_key: player.player_key,
+              player_list: selectedPlayerIds,
               order_type: order_type.outright,
-              askPrice,              
+              offer_type: offerType,
+              askPrice: askPrice,              
               expiryDate : expiryDate // ? new Date(expiryDate).toLocaleDateString(app_locale) : null,
             };
             handleSubmit(payload);

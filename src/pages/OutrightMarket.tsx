@@ -1,6 +1,7 @@
-import {useEffect, useState, useRef } from "react";
+import {useEffect, useState, useRef, Fragment } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
@@ -35,6 +36,7 @@ interface LeagueInfo {
 interface OrderInfo {
   order_id: number,
   order_type: string, 
+  market_type: string,
   orderby_type: string,
   orderby_id: string,
   order_status: string,   
@@ -51,7 +53,8 @@ interface OrderInfo {
   order_expiry: string,  
   ordered_at : string,
   is_on_team : boolean,
-  player_info: Player
+  player_info: Player,
+  player_list: [Player]
 }
 
 interface MarketList {
@@ -67,12 +70,13 @@ const Market = () => {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
-  const {  app_locale, order_type, app_colors } = getConfig();
+  const {  app_locale, order_type, app_colors, market_type } = getConfig();
 
   const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
   const token = localStorage.getItem('app_jwt');
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([market_type.cash, market_type.player]);
+  const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
 
   const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
   const refreshMarket = location.state?.refreshMarket;
@@ -166,6 +170,13 @@ const Market = () => {
     setSelectedTypes((prev) => prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]);
   };
 
+  const toggleExpanded = (id: number) => {
+    setExpandedRows(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
+  
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading outright market...</div>;
   }
@@ -176,9 +187,10 @@ const Market = () => {
   if (!orderList || orderList === null ) {
     return <div className="p-4 text-center text-red-500">No open orders in market...</div>;
   }
-  const filteredOrders = orderList.filter((order) => selectedTypes.includes(order.order_type));
+  const filteredOrders = orderList.filter((order) => selectedTypes.includes(order.market_type));
 
   
+
   return (
     <div className="flex flex-col min-h-screen bg-white px-0 sm:px-2">
       <div className="text-center p-0">
@@ -200,7 +212,16 @@ const Market = () => {
             <div className="text-gray-600">{league.manager}</div>
           </div>          
         </div>      
-      
+
+        <div className="mt-4 mb-2 flex flex-wrap justify-center gap-12 text-xs sm:text-sm text-blue-700">
+          <label className="flex items-center gap-1">
+            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(market_type.cash)} onChange={() => handleCheckboxChange(market_type.cash)} /> Cash
+          </label>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" className="accent-blue-600" checked={selectedTypes.includes(market_type.player)} onChange={() => handleCheckboxChange(market_type.player)} /> Player
+          </label>          
+        </div>
+
       </div>
 
       <div className="overflow-x-auto">
@@ -208,100 +229,111 @@ const Market = () => {
           <thead className="bg-teal-100">
             <tr className="text-left">
               <th className="p-1 whitespace">Team</th>
-              <th className="p-1 whitespace">Player</th>                            
+              <th className="p-1 whitespace">Player</th>   
+              <th className="p-1 whitespace">Type</th>                            
               <th className="p-1 whitespace">Bid</th>
               <th className="p-1 whitespace">Ask</th>
               <th className="p-1 whitespace">#Bids</th>
               {/*<th className="p-1 whitespace">Bid Time</th> */}
-              <th className="p-1 whitespace">Expires</th>              
+              <th className="p-1 whitespace">Expires</th>  
+              <th className="p-1 text-center"> </th>            
             </tr>
           </thead>
           <tbody>
-            {filteredOrders.map((order: OrderInfo, index: number) => 
-            {
-              //console.log("OTRmkt.order.order_expiry :", order.order_expiry );
-              //console.log("OTRmkt.highlightPlayerId:", highlightPlayerId );
+            {filteredOrders.map((order: OrderInfo, index: number) => {
               const isOnTeam = order.is_on_team === true;
+
               return (
-                <tr
-                  key={index}
-                  id={`player-${order.player_id}`}
-                  ref={(el) => {
-                    if (el) rowRefs.current[order.player_id] = el;
-                  }}
-                  style={isOnTeam ? { backgroundColor: app_colors.is_on_market } : {}}
-                  onClick={() => isMobile && handlePlayerClick(order)}
-                  onDoubleClick={() => !isMobile && handlePlayerClick(order)}
-                  className={`border-t ${
-                    isOnTeam ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-gray-100'
-                  } ${highlightPlayerId === order.player_id ? 'bg-yellow-100' : ''}`}
-                >
-                <td className="p-1 break-words">{order.team_abbr.toUpperCase()}</td>
-                <td className="p-1">{order.player_name}</td>                
-                <td className="p-1">{order?.best_bid || '--'}</td>
-                <td className="p-1">{order.ask_price}</td>
-                <td className="p-1">{order?.bid_count || '--'}</td>
-              {/* 
-                <td className="p-1">
-                  {order?.last_bid_at ? (() => {
-                    try {
-                      // Strip timezone if present (e.g., "EDT")
-                      const [dateTimePart] = order.last_bid_at.split(/ [A-Z]{3,4}$/);
-                      const [datePart, timePart] = dateTimePart.split(' ');
-                      const [month, day, year] = datePart.split('-');
+                <Fragment key={index}>
+                  <tr
+                    id={`player-${order.player_id}`}
+                    ref={(el) => {
+                      if (el) rowRefs.current[order.player_id] = el;
+                    }}
+                    style={isOnTeam ? { backgroundColor: app_colors.is_on_market } : {}}
+                    onClick={() => isMobile && handlePlayerClick(order)}
+                    onDoubleClick={() => !isMobile && handlePlayerClick(order)}
+                    className={`border-t ${
+                      isOnTeam ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-gray-100'
+                    } ${highlightPlayerId === order.player_id ? 'bg-yellow-100' : ''}`}
+                  >
+                    <td className="p-1 break-words">
+                      {order.team_abbr.toUpperCase()}
+                      
+                    </td>
+                    <td className="p-1">{order.player_list?.length > 1 ? 'Multi Player' : order.player_name}</td>
+                    <td className="p-1">{order.market_type.toUpperCase()}</td>
+                    <td className="p-1">{order?.best_bid || '--'}</td>
+                    <td className="p-1">{order?.ask_price || '--'}</td>
+                    <td className="p-1">{order?.bid_count || '--'}</td>
+                    <td className="p-1">
+                      {order?.order_expiry ? (() => {
+                        try {
+                          const [dateTimePart] = order.order_expiry.split(/ [A-Z]{3,4}$/);
+                          const [datePart, timePart] = dateTimePart.split(' ');
+                          const [month, day, year] = datePart.split('-');
+                          const isoString = `${year}-${month}-${day}T${timePart}`;
+                          const parsedDate = new Date(isoString);
 
-                      // Build ISO string: YYYY-MM-DDTHH:mm
-                      const isoString = `${year}-${month}-${day}T${timePart}`;
-                      const parsedDate = new Date(isoString);
+                          if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+                          return parsedDate.toLocaleString(app_locale, {
+                            month: '2-digit',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false,
+                          }).replace(',', '-').replace(' ', '');
+                        } catch {
+                          return 'Invalid Date';
+                        }
+                      })() : null}
+                    </td>
+                    <td className="p-1 text-blue-600 cursor-pointer text-center" >
+                          {(order.market_type === 'player' && order.player_list?.length > 1) && (
+                        <span
+                          className="ml-2 text-blue-600 hover:text-blue-800 cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpanded(order.player_id);
+                          }}
+                        >
+                          {expandedRows[order.player_id] ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
 
-                      if (isNaN(parsedDate.getTime())) {
-                        return 'Invalid Date';
-                      }
-
-                      return parsedDate.toLocaleString(app_locale, {
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                      }).replace(',', '-').replace(' ', '');
-                    } catch (err) {
-                      return 'Invalid Date';
-                    }
-                  })() : null}
-                </td>
-              */}
-                <td className="p-1">
-                  {order?.order_expiry ? (() => {
-                    try {
-                      // Strip timezone if present (e.g., "EDT")
-                      const [dateTimePart] = order.order_expiry.split(/ [A-Z]{3,4}$/);
-                      const [datePart, timePart] = dateTimePart.split(' ');
-                      const [month, day, year] = datePart.split('-');
-
-                      // Build ISO string: YYYY-MM-DDTHH:mm
-                      const isoString = `${year}-${month}-${day}T${timePart}`;
-                      const parsedDate = new Date(isoString);
-
-                      if (isNaN(parsedDate.getTime())) {
-                        return 'Invalid Date';
-                      }
-
-                      return parsedDate.toLocaleString(app_locale, {
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                      }).replace(',', '-').replace(' ', '');
-                    } catch (err) {
-                      return 'Invalid Date';
-                    }
-                  })() : null}
-                </td>
-
-              </tr>
-            )})}
+                  {/* Collapsible row */}
+                  {expandedRows[order.player_id] && (
+                    <tr>
+                      <td colSpan={7} className="px-8 bg-white-100 p-2">
+                        <table className="w-full text-xs border mt-1">
+                          <thead className="bg-blue-200">
+                            <tr>
+                              <th className="p-1 border">Name</th>
+                              <th className="p-1 border">Team</th>
+                              <th className="p-1 border">Position</th>
+                              <th className="p-1 border">Points</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {order.player_list.map((p, idx) => (
+                              <tr key={idx} className="text-gray-700">
+                                <td className="p-1 border">{p.name}</td>
+                                <td className="p-1 border">{p.player_team?.toUpperCase() || '--'}</td>
+                                <td className="p-1 border">{p.primary_position}</td>
+                                <td className="p-1 border">{p.points}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+  
           </tbody>
         </table>
       </div>

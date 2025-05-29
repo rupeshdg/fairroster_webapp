@@ -6,8 +6,6 @@ import { jwtDecode } from 'jwt-decode';
 import { Edit, Trash2 } from 'lucide-react';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
-import TradeDialog  from '../components/Dialog/TradeDialog'
-import RepoDialog  from '../components/Dialog/RepoDialog'
 import BidDialog from '../components/Dialog/BidDialog'
 
 interface BidInfo {
@@ -75,6 +73,8 @@ const BidListScreen = () => {
     if (!apiHeader.token) {
       throw new Error("Missing JWT token");
     }
+
+    //console.log("fetchBids.state.order : ",order);
 
     // Defensive checks
     if (!order?.order_id || !order?.order_type) {

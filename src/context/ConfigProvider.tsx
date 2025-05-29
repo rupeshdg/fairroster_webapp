@@ -11,9 +11,9 @@ const [config, setAppConfig] = useState<AppConfig | null>(getCachedAppConfig());
   useEffect(() => {
 
     const loadAppConfig = async () => {
-      if (getCachedAppConfig()) {
-        return;
-      }
+      //if (getCachedAppConfig()) {
+      //  return;
+      //}
       
       const apiHeader = getApiHeader();
       try {

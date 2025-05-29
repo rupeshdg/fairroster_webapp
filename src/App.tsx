@@ -40,7 +40,7 @@ function App() {
           {/* Redirect root path based on login status */}
           <Route
             path="/"
-            element={<Navigate to={isLoggedIn ? "/roster" : "/login"} replace />}
+            element={<Navigate to={isLoggedIn ? "/home" : "/login"} replace />}
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/home" element={<HomeScreen />} />

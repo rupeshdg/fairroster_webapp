@@ -77,7 +77,7 @@ interface LeagueData {
     game_code: string;
     season: string;
     url: string;
-    is_commisioner: boolean,
+    is_commissioner: boolean,
     game_settings: {},
     league_settings: {}
   };
@@ -94,11 +94,12 @@ const HomeScreen = () => {
   const queryClient = useQueryClient();
   const { app_colors, order_type } = getConfig();
   const appConfig = useAppConfig();
-  const [rapidOrder, setRapidOrder] = useState<boolean>(appConfig?.league_settings?.rapid_order ?? false);
+  const [rapidOrder, setRapidOrder] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightPlayerId, setHighlightPlayerId] = useState<string | null>(null);
   const [matchedPlayer, setMatchedPlayer] = useState<any | null>(null);
   const highlightedRowRef = useRef<HTMLTableRowElement>(null);
+  
 
   // clear highlight when clicking away
   useEffect(() => {
@@ -106,6 +107,11 @@ const HomeScreen = () => {
     return () => clearTimeout(timer);
   }, [highlightPlayerId]);
 
+  useEffect(() => {
+    if (appConfig?.league_settings?.rapid_order !== undefined) {
+      setRapidOrder(appConfig.league_settings.rapid_order);
+    }
+  }, [appConfig]);
 
   const toggleTeam = (teamKey: string) => {
     setExpandedTeam(prev => (prev === teamKey ? null : teamKey));
@@ -225,7 +231,10 @@ const HomeScreen = () => {
       });
     }
     else {
-      navigate(`/player/${player.player_id}`, { state: { player } });
+      const myTeam = data.team_data.find(team => team.is_my_team === true);
+      const player_list = myTeam.player_list;
+      const league_key = data.league_data.league_key;
+      navigate(`/player/${player.player_id}`, { state: { player, league_key, player_list } });
     }
     
   };
@@ -308,23 +317,44 @@ const toggleRapidOrder = async () => {
             <div className="text-gray-600">{league.num_team}</div>
           </div>
       </div>
-      {/* 🔁 Toggle for Rapid Market */}
+       {/* 🔁 Toggle for Rapid Market */}
       <div className="px-2 flex justify-center items-center gap-2">
-        <span className="text-sm text-gray-700 font-medium">Rapid Market : </span>
-        <label className="relative inline-flex items-center cursor-pointer">
+        <span className="text-sm text-gray-700 font-medium">Rapid Market:</span>
+        <label
+          className={`relative inline-flex items-center ${
+            league.is_commissioner ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+          }`}
+        >
           <input
             type="checkbox"
             className="sr-only peer"
             checked={rapidOrder}
             onChange={toggleRapidOrder}
+            disabled={!league.is_commissioner}
           />
-          <div className="w-11 h-6 bg-red-500 peer-focus:outline-none rounded-full peer peer-checked:bg-green-500 transition-all duration-200"></div>
-          <div className="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-200 transform peer-checked:translate-x-full"></div>
+          <div
+            className={`
+              w-11 h-6 rounded-full transition-colors duration-200
+              ${rapidOrder ? 'bg-green-500' : 'bg-red-500'}
+            `}
+          ></div>
+          <div
+            className={`
+              absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-200
+              ${rapidOrder ? 'translate-x-full' : ''}
+            `}
+          ></div>
         </label>
-        <span className={`text-sm font-semibold ${rapidOrder ? 'text-green-600' : 'text-red-600'}`}>
+
+        <span
+          className={`text-sm font-semibold ${
+            rapidOrder ? 'text-green-600' : 'text-red-600'
+          }`}
+        >
           {rapidOrder ? 'ON' : 'OFF'}
         </span>
       </div>
+
       <div className="mb-4 mt-4 px-2 flex justify-center">
         <input
           type="text"

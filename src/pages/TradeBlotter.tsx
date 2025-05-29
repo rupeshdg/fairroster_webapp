@@ -5,9 +5,6 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
-import TradeDialog  from '../components/Dialog/TradeDialog'
-import RepoDialog  from '../components/Dialog/RepoDialog'
-import BidDialog from '../components/Dialog/BidDialog'
 
 interface tradeInfo {
   bidder_team : string,

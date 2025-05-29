@@ -52,9 +52,9 @@ loadConfig().then(() => {
       <QueryClientProvider client={queryClient}>
         <TimezoneProvider>
            <ConfigProvider>
-            <AuthProvider> 
-                <App />            
-            </AuthProvider>
+              <AuthProvider> 
+                  <App />            
+              </AuthProvider>
           </ConfigProvider>
         </TimezoneProvider>
       </QueryClientProvider>

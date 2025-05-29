@@ -6,6 +6,10 @@
         "player_vs_player": "pvp",
         "outright" : "outright"
     },
+     "market_type" :{        
+        "cash": "cash",
+        "player": "player"        
+    },
     "orderby_type" :{
         "owner": "owner",
         "nonowner": "nonowner"

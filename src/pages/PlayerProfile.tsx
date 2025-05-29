@@ -11,10 +11,14 @@ const PlayerProfileScreen = () => {
   const navigate = useNavigate();
   const navigationType = useNavigationType(); // 'PUSH', 'POP', 'REPLACE'
   const { player_id } = useParams();
+  
   //const player = location.state?.player;
   // Handle both types of payloads
   const player = location.state?.player || location.state?.order?.player_info;
   const order = location.state?.order;
+  const league_key = location.state?.league_key;
+  const player_list = location.state?.player_list || location.state?.order?.player_list;
+  
   const [showTradeModal, setShowTradeModal] = useState(false);
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
@@ -181,6 +185,8 @@ const PlayerProfileScreen = () => {
               <TradeDialog
                 onClose={() => setShowTradeModal(false)}
                 player={player}
+                league_key={league_key}
+                player_list={player_list}
               />
             )}
 
@@ -194,6 +200,8 @@ const PlayerProfileScreen = () => {
               <RepoDialog
                 onClose={() => setShowRepoModal(false)}
                 player={player}
+                league_key={league_key}
+                player_list={player_list}
               />
             )}
           </>

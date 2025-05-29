@@ -51,7 +51,8 @@ interface OrderInfo {
   order_expiry: string,  
   ordered_at : string,
   is_on_team : boolean,
-  player_info: Player
+  player_info: Player,
+  player_list: [Player]
 }
 
 interface MarketList {
@@ -91,7 +92,7 @@ const Market = () => {
     queryKey: ['repomarket'],
     queryFn: fetchMarket,
     cacheTime: 0,           // 🔥 Disable cache
-    staleTime: 0,           // 🔥 Always considered stale
+    staleTime: 60*1000,           // 🔥 0 =Always considered stale
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     enabled: !!user
