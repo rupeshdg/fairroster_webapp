@@ -139,6 +139,11 @@ const PlayerProfileScreen = () => {
           );
         }      
       }
+      else if ( player.is_on_offer  || player.is_on_bid ){
+        return (
+          null
+       )
+      }
       //Home, roster flow for non owner
       else if ( !player.is_on_team ) {
         if ( !player.is_on_market ) {

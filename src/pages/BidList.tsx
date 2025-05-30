@@ -244,6 +244,11 @@ const BidListScreen = () => {
     }));
   };
   
+  const handlePlayerListClick = (player) => {
+    //Pass fromState received from Home to PlayerProfile
+    navigate(`/player/${player.player_id}`, { state: { player  } });
+  };
+  
 
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading bids...</div>;

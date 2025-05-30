@@ -170,7 +170,6 @@ const Market = () => {
   const handlePlayerListClick = (player) => {
     //Pass fromState received from Home to PlayerProfile
     navigate(`/player/${player.player_id}`, { state: { player  } });
-  
   };
   
 
