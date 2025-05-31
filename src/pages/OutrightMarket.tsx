@@ -54,7 +54,8 @@ interface OrderInfo {
   ordered_at : string,
   is_on_team : boolean,
   player_info: Player,
-  player_list: [Player]
+  player_list: [Player],
+  bid_player_list: [Player]
 }
 
 interface MarketList {
@@ -236,14 +237,13 @@ const Market = () => {
           <thead className="bg-teal-100">
             <tr className="text-left">
               <th className="p-1 whitespace">Team</th>
-              <th className="p-1 whitespace">Player</th>   
-              <th className="p-1 whitespace">Type</th>                            
+              <th className="p-1 whitespace">Player</th>                               
               <th className="p-1 whitespace">Bid</th>
               <th className="p-1 whitespace">Ask</th>
               <th className="p-1 whitespace">#Bids</th>
               {/*<th className="p-1 whitespace">Bid Time</th> */}
               <th className="p-1 whitespace">Expires</th>  
-              <th className="p-1 text-center"> </th>            
+              {/*<th className="p-1 text-center"> </th>  */}          
             </tr>
           </thead>
           <tbody>
@@ -268,10 +268,64 @@ const Market = () => {
                       {order.team_abbr.toUpperCase()}
                       
                     </td>
-                    <td className="p-1">{order.player_list?.length > 1 ? 'Multi Player' : order.player_name}</td>
-                    <td className="p-1">{order.market_type.toUpperCase()}</td>
-                    <td className="p-1">{order?.best_bid || '--'}</td>
-                    <td className="p-1">{order?.ask_price || '--'}</td>
+                    <td className="p-1">
+                      <div className="flex items-center">
+                        {(order.market_type === 'player' && order.player_list?.length > 1) && (
+                          <span
+                            className="mr-2 text-blue-600 hover:text-blue-800 cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleExpanded(order.player_id);
+                            }}
+                          >
+                            {expandedRows[order.player_id] ? (
+                              <ChevronUp size={16} />
+                            ) : (
+                              <ChevronDown size={16} />
+                            )}
+                          </span>
+                        )}
+                        <span>
+                          {order.player_list?.length > 1
+                            ? order.player_list.reduce((max, p) =>
+                                p.points > max.points ? p : max
+                              ).name
+                            : order.player_name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="p-1">
+                            {order.market_type === market_type.player ? (
+                              (
+                              <>
+                                {
+                                  order.bid_player_list.reduce((max, p) =>
+                                    p.points > max.points ? p : max
+                                  ).name
+                                }
+                                {order.bid_player_list.length > 1 && (
+                                  <> +({order.bid_player_list.length - 1})</>
+                                )}
+                              </>
+                            )
+                            ) :
+                             (order?.best_bid || '--')
+                            }
+                        </td>
+                    <td className="p-1">{order.market_type === market_type.player ? 
+                                  (
+                                      <>
+                                        {
+                                          order.player_list.reduce((max, p) =>
+                                            p.points > max.points ? p : max
+                                          ).name
+                                        }
+                                        {order.player_list.length > 1 && (
+                                          <> +({order.player_list.length - 1})</>
+                                        )}
+                                      </>
+                                    )
+                                    : (order?.ask_price || '--')}</td>
                     <td className="p-1">{order?.bid_count || '--'}</td>
                     <td className="p-1">
                       {order?.order_expiry ? (() => {
@@ -295,6 +349,7 @@ const Market = () => {
                         }
                       })() : null}
                     </td>
+                    {/*
                     <td className="p-1 text-blue-600 cursor-pointer text-center" >
                           {(order.market_type === 'player' && order.player_list?.length > 1) && (
                         <span
@@ -307,7 +362,7 @@ const Market = () => {
                           {expandedRows[order.player_id] ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                         </span>
                       )}
-                    </td>
+                    </td>*/}
                   </tr>
 
                   {/* Collapsible row */}

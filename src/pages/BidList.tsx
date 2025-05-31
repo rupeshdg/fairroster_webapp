@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
-import { Edit, Trash2 } from 'lucide-react';
+import { Edit, Trash2, CheckCircle } from 'lucide-react';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
 import BidDialog from '../components/Dialog/BidDialog'
@@ -232,6 +232,31 @@ const BidListScreen = () => {
     }
   };
 
+  const handleAcceptBid = async ( bid: BidInfo) => {
+    console.log("Inside handleAcceptBid");
+    const apiHeader = getApiHeader();
+    try {
+        const res = await fetch(`${getApiBaseURL()}/auth/user/cancelbidxx?token=${apiHeader.token}`, {
+        method: 'POST',
+        headers: apiHeader.header,
+        body: JSON.stringify(bid),
+      });
+  
+      if (!res.ok) {
+        throw new Error(`Trade request failed: ${res.status}`);
+      }
+      const result = await res.json();
+      console.log('Trade submitted:', result);
+      refetch();
+      //navigate('/roster'); // ✅ Navigate to roster page
+
+    } catch (err) {
+      console.error('Error accepting bid:', err);
+      alert('Failed to cancel bid. Please try again.');
+    }
+  };
+  
+
   const handlePlayerClick = ( player ) => {
     //Pass fromState received from Home to PlayerProfile
     navigate(`/player/${player.player_id}`, { state: { player  } });
@@ -255,7 +280,7 @@ const BidListScreen = () => {
   }
 
   const orderInfo = data.order_info;
-  const bidList = orderInfo.bid_list;
+  const bidList = orderInfo?.bid_list;
 
   const renderContent = () => {
     //Player vs PLayer
@@ -337,8 +362,8 @@ const BidListScreen = () => {
           <div className="flex flex-col items-center w-full">
             <div className="font-bold text-sm text-gray-600 text-center">Active Bids for</div>
           </div>
-
-          { (order.market_type === market_type.player && order.player_list?.length > 1 )
+          {/*Disabled the player dropdown on market screen with <0 , enable it with > 1 */}
+          { (order.market_type === market_type.player && order.player_list?.length < 0 )
           ?
           (
             <div>
@@ -499,13 +524,22 @@ const BidListScreen = () => {
                             }
                           })()}
                         </td>
-
                         <td className="p-1">
-                          {bid?.bid_price
-                            ? bid.bid_price
-                            : `${bid.player_list.length} Player${bid.player_list.length > 1 ? 's' : ''}`}
+                            {bid?.bid_price ? (
+                              bid.bid_price
+                            ) : (
+                              <>
+                                {
+                                  bid.player_list.reduce((max, p) =>
+                                    p.points > max.points ? p : max
+                                  ).name
+                                }
+                                {bid.player_list.length > 1 && (
+                                  <> +({bid.player_list.length - 1})</>
+                                )}
+                              </>
+                            )}
                         </td>
-
                         <td className="p-1 text-center">
                           <div className="flex gap-2 items-center justify-center">
                             <Edit
@@ -533,6 +567,19 @@ const BidListScreen = () => {
                                 handleCancelBid(bid);
                               }}
                             />
+                            {order.market_type === market_type.player &&
+                            <CheckCircle
+                              size={16}
+                              className={`${
+                                order.is_on_team 
+                                  ? 'text-blue-600 hover:text-blue-800 cursor-pointer'
+                                  : 'text-gray-400 cursor-not-allowed'
+                              }`}
+                              onClick={() => {
+                                if (!order.is_on_team ) return;
+                                handleAcceptBid(bid);
+                              }}
+                            />}
                           </div>
                         </td>
 
