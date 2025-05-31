@@ -270,7 +270,8 @@ const Market = () => {
                     </td>
                     <td className="p-1">
                       <div className="flex items-center">
-                        {(order.market_type === 'player' && order.player_list?.length > 1) && (
+                        {/*Disabled the player dropdown on market screen with <0 , enable it with > 1 */}
+                        {(order.market_type === 'player' && order.player_list?.length < 0) && (
                           <span
                             className="mr-2 text-blue-600 hover:text-blue-800 cursor-pointer"
                             onClick={(e) => {

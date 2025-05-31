@@ -362,8 +362,8 @@ const BidListScreen = () => {
           <div className="flex flex-col items-center w-full">
             <div className="font-bold text-sm text-gray-600 text-center">Active Bids for</div>
           </div>
-          {/*Disabled the player dropdown on market screen with <0 , enable it with > 1 */}
-          { (order.market_type === market_type.player && order.player_list?.length < 0 )
+  
+          { (order.market_type === market_type.player && order.player_list?.length > 0 )
           ?
           (
             <div>
