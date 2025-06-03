@@ -31,7 +31,7 @@ const PlayerProfileScreen = () => {
   useEffect(() => {
     if (!player) {
       console.warn('No player data found in route state');
-      navigate('/roster');
+      navigate('/home');
     }
   }, [player, navigate]);
 
@@ -92,7 +92,7 @@ const PlayerProfileScreen = () => {
       });
     }
     else{
-      navigate('/roster');
+      navigate('/home');
     }
   };
 

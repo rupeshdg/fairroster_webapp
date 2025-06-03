@@ -182,11 +182,11 @@ const RosterScreen = () => {
           } catch (err) {
             console.error('Invalid saved token:', err);
             localStorage.removeItem('app_jwt');
-            navigate('/', { replace: true });
+            navigate('/home', { replace: true });
           }
         } else {
           // Nothing found
-          navigate('/', { replace: true });
+          navigate('/home', { replace: true });
         }
       }
       setLoading(false);
@@ -253,7 +253,11 @@ const RosterScreen = () => {
   const manager = data.manager;
   const team = data.team_info[0];
   const league = data.league_info;
-  const players = data.player_list;
+  const players = data?.player_list;
+
+  if ( !appConfig?.game_settings?.player_order || appConfig?.game_settings?.player_order === undefined ) {
+    navigate('/home');
+  }
 
   const player_order = appConfig?.game_settings?.player_order.join(', ') || null;
 

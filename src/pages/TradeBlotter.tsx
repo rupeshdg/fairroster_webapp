@@ -133,7 +133,7 @@ const TradeBlotterScreen = () => {
           const decoded: any = jwtDecode(token);
           localStorage.setItem('app_jwt', token);
           setUser(decoded);
-          navigate('/roster', { replace: true });
+          navigate('/home', { replace: true });
         } catch (err) {
           console.error('Invalid token in URL:', err);
           navigate('/', { replace: true });

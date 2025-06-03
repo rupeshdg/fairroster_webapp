@@ -26,6 +26,7 @@ interface LeagueInfo {
 
 interface OrderInfo {
   order_id: number,
+  offer_id: number,
   order_type: string, 
   market_type: string,
   orderby_type: string,
@@ -41,6 +42,7 @@ interface OrderInfo {
   order_expiry: string,  
   ordered_at : string,
   is_on_team : boolean,
+  is_expired : boolean,
   bid_list : BidInfo
 }
 
@@ -145,7 +147,7 @@ const BidListScreen = () => {
           const decoded: any = jwtDecode(token);
           localStorage.setItem('app_jwt', token);
           setUser(decoded);
-          navigate('/roster', { replace: true });
+          navigate('/home', { replace: true });
         } catch (err) {
           console.error('Invalid token in URL:', err);
           navigate('/', { replace: true });
@@ -199,7 +201,7 @@ const BidListScreen = () => {
         navigate('/otrmarket'); // ✅ Navigate to repo market page
       }
       else {
-        navigate('/roster'); // ✅ Navigate to repo market page
+        navigate('/home'); // ✅ Navigate to repo market page
       }
 
     } catch (err) {
@@ -232,21 +234,22 @@ const BidListScreen = () => {
     }
   };
 
-  const handleAcceptBid = async ( bid: BidInfo) => {
-    console.log("Inside handleAcceptBid");
+  const handleAcceptBid = async ( payload: any) => {
+    console.log("handleAcceptBid.repo.payload :",payload);
+
     const apiHeader = getApiHeader();
     try {
-        const res = await fetch(`${getApiBaseURL()}/auth/user/cancelbidxx?token=${apiHeader.token}`, {
+        const res = await fetch(`${getApiBaseURL()}/auth/user/postacceptbid?token=${apiHeader.token}`, {
         method: 'POST',
         headers: apiHeader.header,
-        body: JSON.stringify(bid),
+        body: JSON.stringify(payload),
       });
   
       if (!res.ok) {
-        throw new Error(`Trade request failed: ${res.status}`);
+        throw new Error(`Bid Accept request failed: ${res.status}`);
       }
       const result = await res.json();
-      console.log('Trade submitted:', result);
+      console.log('Bid Accept submitted:', result);
       refetch();
       //navigate('/roster'); // ✅ Navigate to roster page
 
@@ -567,8 +570,14 @@ const BidListScreen = () => {
                                 handleCancelBid(bid);
                               }}
                             />
-                            {order.market_type === market_type.player &&
-                            <CheckCircle
+                             {/* debug 
+                             (() => {
+                              console.log("order.is_expired : ", orderInfo.is_expired);
+                              console.log("order.market_type : ", orderInfo.market_type);
+                              return null;
+                            })()*/}
+                            {(orderInfo.market_type === market_type.player && orderInfo.is_expired )  &&
+                            (<CheckCircle
                               size={16}
                               className={`${
                                 order.is_on_team 
@@ -577,14 +586,20 @@ const BidListScreen = () => {
                               }`}
                               onClick={() => {
                                 if (!order.is_on_team ) return;
-                                handleAcceptBid(bid);
+                                const payload = {
+                                  order_id: orderInfo.order_id,
+                                  order_type: orderInfo.order_type,
+                                  bid_id: bid.bid_id,
+                                  offer_id: orderInfo.offer_id
+                                };
+                                handleAcceptBid(payload);
                               }}
-                            />}
+                            />)}
                           </div>
                         </td>
 
                         <td className="p-1 flex justify-center text-center">
-                          {order.market_type === 'player' && bid.player_list?.length > 0 && (
+                          {orderInfo.market_type === 'player' && bid.player_list?.length > 0 && (
                             <span
                               className="ml-2 text-blue-600 hover:text-blue-800 cursor-pointer"
                               onClick={(e) => {
