@@ -25,7 +25,7 @@ const RepoDialog: React.FC<RepoDialogProps> = ({ onClose, player, league_key, pl
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
 
 
-  const { app_locale, order_type } = getConfig();
+  const { app_locale, order_type, market_type } = getConfig();
   const navigate = useNavigate();
   const appConfig = useAppConfig();
   
@@ -66,13 +66,22 @@ const RepoDialog: React.FC<RepoDialogProps> = ({ onClose, player, league_key, pl
 
     const apiHeader = getApiHeader();
     try {
-        const res = await fetch(`${getApiBaseURL()}/auth/user/postrepo?token=${apiHeader.token}`, {
-          
+
+      let api_url = null;
+      if ( payload.offer_type === market_type.cash ) {
+          api_url = `${getApiBaseURL()}/auth/user/postrepo?token=${apiHeader.token}`;
+      }
+      else {
+          api_url = `${getApiBaseURL()}/auth/user/postplayertrade?token=${apiHeader.token}`
+      }
+
+      const res = await fetch(api_url, {            
         method: 'POST',
         headers: apiHeader.header,
         body: JSON.stringify(payload),
       });
-  
+        
+ 
       if (!res.ok) throw new Error(`Trade request failed: ${res.status}`);
       const result = await res.json();
       console.log('Repo Trade submitted:', result);
@@ -298,7 +307,7 @@ const RepoDialog: React.FC<RepoDialogProps> = ({ onClose, player, league_key, pl
               team_id: player.fsr_team_id,
               player_key: player.player_key,
               player_list: selectedPlayerIds,
-              order_type: order_type.player_vs_cash,
+              order_type: ( offerType === 'cash'? order_type.player_vs_cash : order_type.player_vs_player),
               offer_type: offerType,
               askPrice,
               start_date: startDate, //? new Date(startDate).toLocaleDateString(app_locale) : null,

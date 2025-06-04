@@ -296,7 +296,7 @@ const Market = () => {
                       </div>
                     </td>
                     <td className="p-1">
-                            {order.market_type === market_type.player ? (
+                            {(order.market_type === market_type.player && order?.bid_player_list) ? (
                               (
                               <>
                                 {
