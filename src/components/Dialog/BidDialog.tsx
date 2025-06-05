@@ -21,12 +21,13 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
 
   const [bidPrice, setBidPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
-  const { order_type, app_locale, market_type } = getConfig();
+  const { order_type, app_locale, market_type, player_limit } = getConfig();
   const [roster, setRoster] = useState(null);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
-
+  const [dropPlayerIds, setDropPlayerIds] = useState<string[]>([]); 
+  const [dpDropdownOpen, setDPDropdownOpen] = useState(false);
   
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -202,94 +203,187 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                 />
               </div>
             </div>
-
-            
           </div>
-        ) : 
-        (
+          ) : 
+          (
           <div>
             <div>
-              <label htmlFor="trading_player" className="block mb-1 text-left text-gray-700 font-medium w-full">
-                Select your Player to bid 
-              </label>              
-            </div>
-            {/* debug print in render
-            <div>
-              {roster ? (
-                <pre>{JSON.stringify(roster, null, 2)}</pre>
-              ) : (
-                <div>Roster not available in cache yet.</div>
-              )}
-            </div>
-            */}
-              {Array.isArray(player_list) && player_list.length > 0 && (
-                <div className="mt-6">
-                  {/* ✅ Display selected player names */}
-                  {selectedPlayerIds.length > 0 && (
-                    <div className="mb-4 text-sm text-blue-700 font-medium">
-                      Selected Players :{" "}
-                      {player_list
-                        .filter((p) => selectedPlayerIds.includes(p.player_id))
-                        .map((p) => `${p.name} (${p.primary_position})`)
-                        .join(", ")}
-                    </div>
-                  )}
-
-                  <div className="relative">
-                    {/* Dropdown button */}
-                    <button
-                      type="button"
-                      className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
-                      onClick={() => setDropdownOpen((prev) => !prev)}
-                    >
-                      <span>
-                        {selectedPlayerIds.length > 0
-                          ? `${selectedPlayerIds.length} player(s) selected`
-                          : 'Select players'}
-                      </span>
-                      {dropdownOpen ? (
-                        <ChevronUp className="w-4 h-4 text-gray-600" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-gray-600" />
-                      )}
-                    </button>
-
-                    {/* Dropdown menu */}
-                    {dropdownOpen && (
-                      <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                        {player_list.map((p) => {
-                          const isChecked = selectedPlayerIds.includes(p.player_id);
-                          return (
-                            <label
-                              key={p.player_id}
-                              className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
-                            >
-                              <input
-                                type="checkbox"
-                                className="form-checkbox text-blue-600 mr-2"
-                                checked={isChecked}
-                                onChange={() => {
-                                  setSelectedPlayerIds((prev) =>
-                                    isChecked
-                                      ? prev.filter((id) => id !== p.player_id)
-                                      : [...prev, p.player_id]
-                                  );
-                                }}
-                              />
-                              <span className="text-sm text-gray-800">
-                                {p.name} ({p.primary_position})
-                              </span>
-                            </label>
-                          );
-                        })}
+              <div>
+                <label htmlFor="trading_player" className="block mb-1 text-left text-gray-700 font-medium w-full">
+                  Select your Player to bid 
+                </label>              
+              </div>
+              {/* debug print in render
+              <div>
+                {roster ? (
+                  <pre>{JSON.stringify(roster, null, 2)}</pre>
+                ) : (
+                  <div>Roster not available in cache yet.</div>
+                )}
+              </div>
+              */}
+                {Array.isArray(player_list) && player_list.length > 0 && (
+                  <div className="mt-2">
+                    {/* ✅ Display selected player names */}
+                    {selectedPlayerIds.length > 0 && (
+                      <div className="mb-2 text-sm text-blue-700 font-medium">
+                        Selected Players :{" "}
+                        {player_list
+                          .filter((p) => selectedPlayerIds.includes(p.player_id))
+                          .map((p) => `${p.name} (${p.primary_position})`)
+                          .join(", ")}
                       </div>
                     )}
-                  </div>
-                </div>
-              )}
 
-              </div>
-            )
+                    <div className="relative">
+                      {/* Dropdown button */}
+                      <button
+                        type="button"
+                        className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
+                        onClick={() => setDropdownOpen((prev) => !prev)}
+                      >
+                        <span>
+                          {selectedPlayerIds.length > 0
+                            ? `${selectedPlayerIds.length} player(s) selected`
+                            : 'Select players'}
+                        </span>
+                        {dropdownOpen ? (
+                          <ChevronUp className="w-4 h-4 text-gray-600" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-gray-600" />
+                        )}
+                      </button>
+
+                      {/* Dropdown menu */}
+                      {dropdownOpen && (
+                        <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
+                          {player_list.map((p) => {
+                            const isChecked = selectedPlayerIds.includes(p.player_id);
+                            return (
+                              <label
+                                key={p.player_id}
+                                className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="form-checkbox text-blue-600 mr-2"
+                                  checked={isChecked}
+                                  onChange={() => {
+                                    setSelectedPlayerIds((prev) =>
+                                      isChecked
+                                        ? prev.filter((id) => id !== p.player_id)
+                                        : [...prev, p.player_id]
+                                    );
+                                  }}
+                                />
+                                <span className="text-sm text-gray-800">
+                                  {p.name} ({p.primary_position})
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                </div>
+                <div>
+                  <div>
+                    <label htmlFor="trading_player" className="block mt-8 mb-1 text-left text-red-700 font-medium w-full">
+                      Roster is full. A player must be dropped on accept.
+                    </label>  
+                    <label htmlFor="trading_player" className="block mt-0 mb-1 text-left text-gray-700 font-medium w-full">
+                      Select your Player to drop.
+                    </label>              
+                  </div>
+                  {/*
+                  <div>
+                    {roster ? (
+                      <pre>{JSON.stringify(appConfig?.league_settings, null, 2)}</pre>
+                      
+                    ) : (
+                      <div>Roster not available in cache yet.</div>
+                    )}
+                  </div>
+                  */}
+                    {Array.isArray(player_list) && 
+                      (player_list.length >= (appConfig?.league_settings?.player_limit) ? 
+                                              (appConfig?.league_settings?.player_limit) : player_limit ) 
+                      && (
+                        <div className="mt-2">
+                        {/* ✅ Display selected player names */}
+                        {dropPlayerIds.length > 0 && (
+                          <div className="mb-2 text-sm text-blue-700 font-medium">
+                            Players to drop :{" "}
+                            {player_list
+                              .filter((p) => dropPlayerIds.includes(p.player_id))
+                              .map((p) => `${p.name} (${p.primary_position})`)
+                              .join(", ")}
+                          </div>
+                        )}
+
+                        <div className="relative">
+                          {/* Dropdown button */}
+                          <button
+                            type="button"
+                            className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
+                            onClick={() => setDPDropdownOpen((prev) => !prev)}
+                          >
+                            <span>
+                              {dropPlayerIds.length > 0
+                                ? `${dropPlayerIds.length} player(s) selected`
+                                : 'Select players'}
+                            </span>
+                            {dpDropdownOpen ? (
+                              <ChevronUp className="w-4 h-4 text-gray-600" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 text-gray-600" />
+                            )}
+                          </button>
+
+                          {/* Dropdown menu */}
+                          {dpDropdownOpen && (
+                            <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
+                              {player_list.map((p) => {
+                                const isSelected = selectedPlayerIds.includes(p.player_id);
+                                const isChecked = dropPlayerIds.includes(p.player_id);
+
+                                return (
+                                  <label
+                                    key={p.player_id}
+                                    className={`flex items-center px-3 py-2 ${
+                                              isSelected ? 'cursor-not-allowed text-gray-400' : 'hover:bg-gray-100 cursor-pointer'
+                                    }`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      className="form-checkbox text-blue-600 mr-2"
+                                      checked={isChecked}
+                                      disabled={isSelected}
+                                      onChange={() => {
+                                        if (isSelected) return; // don't allow toggle if disabled
+                                        setDropPlayerIds((prev) =>
+                                          isChecked
+                                            ? prev.filter((id) => id !== p.player_id)
+                                            : [...prev, p.player_id]
+                                        );
+                                      }}
+                                    />
+                                    <span className="text-sm text-gray-800">
+                                      {p.name} ({p.primary_position})
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                  )}
+                </div>
+            </div>
+          )
         }
 
         {new Date() > new Date(order.order_expiry) ? (
@@ -307,6 +401,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                   player_id: order.player_info.player_id,
                   player_fsrteam_id: order.player_fsrteam_id,
                   player_list: selectedPlayerIds,
+                  drop_player_list: dropPlayerIds,
                   order_type: order.order_type,
                   market_type: order.market_type,
                   bidPrice,

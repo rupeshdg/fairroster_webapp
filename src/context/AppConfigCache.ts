@@ -7,6 +7,7 @@ interface LeagueSettings {
   order_expiry_time: string;
   order_on_market: string;
   rapid_order_on_market: string;
+  player_limit: number;
 }
 
 export interface AppConfig {
