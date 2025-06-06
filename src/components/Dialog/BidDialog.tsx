@@ -287,107 +287,99 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                     </div>
                   </div>
                 )}
-                </div>
-                <div>
-                  <div>
-                    <label htmlFor="trading_player" className="block mt-8 mb-1 text-left text-red-700 font-medium w-full">
-                      Roster is full. A player must be dropped on accept.
-                    </label>  
-                    <label htmlFor="trading_player" className="block mt-0 mb-1 text-left text-gray-700 font-medium w-full">
-                      Select your Player to drop.
-                    </label>              
-                  </div>
-                  {/*
-                  <div>
-                    {roster ? (
-                      <pre>{JSON.stringify(appConfig?.league_settings, null, 2)}</pre>
-                      
-                    ) : (
-                      <div>Roster not available in cache yet.</div>
-                    )}
-                  </div>
-                  */}
-                    {Array.isArray(player_list) && 
-                      (player_list.length >= (appConfig?.league_settings?.player_limit) ? 
-                                              (appConfig?.league_settings?.player_limit) : player_limit ) 
-                      && (
-                        <div className="mt-2">
-                        {/* ✅ Display selected player names */}
-                        {dropPlayerIds.length > 0 && (
-                          <div className="mb-2 text-sm text-blue-700 font-medium">
-                            Players to drop :{" "}
-                            {player_list
-                              .filter((p) => dropPlayerIds.includes(p.player_id))
-                              .map((p) => `${p.name} (${p.primary_position})`)
-                              .join(", ")}
-                          </div>
-                        )}
-
-                        <div className="relative">
-                          {/* Dropdown button */}
-                          <button
-                            type="button"
-                            className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
-                            onClick={() => setDPDropdownOpen((prev) => !prev)}
-                          >
-                            <span>
-                              {dropPlayerIds.length > 0
-                                ? `${dropPlayerIds.length} player(s) selected`
-                                : 'Select players'}
-                            </span>
-                            {dpDropdownOpen ? (
-                              <ChevronUp className="w-4 h-4 text-gray-600" />
-                            ) : (
-                              <ChevronDown className="w-4 h-4 text-gray-600" />
-                            )}
-                          </button>
-
-                          {/* Dropdown menu */}
-                          {dpDropdownOpen && (
-                            <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                              {player_list.map((p) => {
-                                const isSelected = selectedPlayerIds.includes(p.player_id);
-                                const isChecked = dropPlayerIds.includes(p.player_id);
-
-                                return (
-                                  <label
-                                    key={p.player_id}
-                                    className={`flex items-center px-3 py-2 ${
-                                              isSelected ? 'cursor-not-allowed text-gray-400' : 'hover:bg-gray-100 cursor-pointer'
-                                    }`}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      className="form-checkbox text-blue-600 mr-2"
-                                      checked={isChecked}
-                                      disabled={isSelected}
-                                      onChange={() => {
-                                        if (isSelected) return; // don't allow toggle if disabled
-                                        setDropPlayerIds((prev) =>
-                                          isChecked
-                                            ? prev.filter((id) => id !== p.player_id)
-                                            : [...prev, p.player_id]
-                                        );
-                                      }}
-                                    />
-                                    <span className="text-sm text-gray-800">
-                                      {p.name} ({p.primary_position})
-                                    </span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                  )}
-                </div>
+                </div>                
             </div>
           )
         }
+     
+        {Array.isArray(player_list) && 
+          (player_list.length >= (appConfig?.league_settings?.player_limit) ? 
+                                    (appConfig?.league_settings?.player_limit) : player_limit ) 
+            && (
+            <div>
+            <div>
+              <label htmlFor="trading_player" className="block mt-8 mb-1 text-left text-red-700 font-medium w-full">
+                Roster is full. A player must be dropped on accept.
+              </label>  
+              <label htmlFor="trading_player" className="block mt-0 mb-1 text-left text-gray-700 font-medium w-full">
+                Select your Player to drop.
+              </label>              
+            </div>
+        
+            <div className="mt-2">
+              {/* ✅ Display selected player names */}
+              {dropPlayerIds.length > 0 && (
+                <div className="mb-2 text-sm text-blue-700 font-medium">
+                    Players to drop :{" "}
+                  {player_list
+                    .filter((p) => dropPlayerIds.includes(p.player_id))
+                    .map((p) => `${p.name} (${p.primary_position})`)
+                    .join(", ")}
+                </div>
+              )}
+              <div className="relative">
+                {/* Dropdown button */}
+                <button
+                  type="button"
+                  className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
+                  onClick={() => setDPDropdownOpen((prev) => !prev)}
+                >
+                  <span>
+                    {dropPlayerIds.length > 0
+                      ? `${dropPlayerIds.length} player(s) selected`
+                      : 'Select players'}
+                  </span>
+                  {dpDropdownOpen ? (
+                    <ChevronUp className="w-4 h-4 text-gray-600" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-gray-600" />
+                  )}
+                </button>
+
+                {/* Dropdown menu */}
+                {dpDropdownOpen && (
+                  <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
+                    {player_list.map((p) => {
+                      const isSelected = selectedPlayerIds.includes(p.player_id);
+                      const isChecked = dropPlayerIds.includes(p.player_id);
+
+                      return (
+                        <label
+                          key={p.player_id}
+                          className={`flex items-center px-3 py-2 ${
+                                    isSelected ? 'cursor-not-allowed text-gray-400' : 'hover:bg-gray-100 cursor-pointer'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="form-checkbox text-blue-600 mr-2"
+                            checked={isChecked}
+                            disabled={isSelected}
+                            onChange={() => {
+                              if (isSelected) return; // don't allow toggle if disabled
+                              setDropPlayerIds((prev) =>
+                                isChecked
+                                  ? prev.filter((id) => id !== p.player_id)
+                                  : [...prev, p.player_id]
+                              );
+                            }}
+                          />
+                          <span className="text-sm text-gray-800">
+                            {p.name} ({p.primary_position})
+                          </span>
+                        </label>
+                      );
+                  })}
+                  </div>
+                )}
+            </div>
+          </div>
+        </div>
+        )}
+
 
         {new Date() > new Date(order.order_expiry) ? (
-              <div className="px-4 mt-2 text-center text-sm text-red-600 font-medium">
+              <div className="px-4 mt-8 text-center text-sm text-red-600 font-medium">
                 Offer expired. Not accepting bids
               </div>
         )
