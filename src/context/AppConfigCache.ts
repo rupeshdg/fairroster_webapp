@@ -1,7 +1,9 @@
 
 interface GameSettings {
   player_order: string[];
+  player_stats: {}
 }
+
 interface LeagueSettings {
   rapid_order: boolean;
   order_expiry_time: string;

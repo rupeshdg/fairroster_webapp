@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useEffect, useState, Fragment} from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../authContext';
@@ -31,6 +31,15 @@ interface PlayerData {
   ]
 }
 
+interface PlayerStats {
+stat_id: number,
+display_category : string,
+stat_name: string,
+stat_abbr: string,
+stat_value: number
+}
+
+
 interface Player {
   fsr_team_id: number,
   owner_id: string,
@@ -60,6 +69,7 @@ interface Player {
   order_id: number,
   order_type: string,
   borrow_cost: number
+  stats: [PlayerStats]
 };
 
 const RosterScreen = () => {
@@ -74,7 +84,12 @@ const RosterScreen = () => {
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const { app_colors, app_locale } = getConfig();
   const appConfig= useAppConfig();
-  
+  // Extract stat headers
+  const statCategories = appConfig?.game_settings?.player_stats || {};
+  const statHeaderList = Object.entries(statCategories).flatMap(([category, stats]) =>
+            stats.map((abbr) => ({ category, abbr }))
+  );
+
 /*
   //moved to ./api/fsrApi.ts
   const fetchRoster = async () => {
@@ -148,7 +163,7 @@ const RosterScreen = () => {
       : 7 * 24 * 60 * 60 * 1000; // every 7 days
 
     const timer = setTimeout(() => {
-      console.log("Satle Roster cache..refreshing ..calling refetch")
+      console.log("Stale Roster cache..refreshing ..calling refetch")
       refetch();
       
     }, refreshMs);
@@ -265,119 +280,148 @@ const RosterScreen = () => {
   console.log("Player Order joined : ",appConfig?.game_settings?.player_order.join(', '))
 
   return (
-    <div className="flex flex-col min-h-screen bg-white px-0">
-      {/* Header */}      
-      <div className="text-center p-2">
-        <h1 className="text-xl font-semibold text-blue-600">{team.team_name}</h1>
-        <h1 className="text-xl font-semibold text-blue-600">Roster</h1>
-          <div className={`mt-2 mb-2 grid grid-cols-3 gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}>
-            <div>
-              <div className="font-bold text-gray-600">League</div>
-              <div className="text-gray-600">{league.league_name}</div>
-            </div>
-            <div>
-              <div className="font-bold text-gray-600">Game</div>
-              <div className="text-gray-600">{league.game_code.toUpperCase()}</div>
-            </div>
-            <div>
-              <div className="font-bold text-gray-600">Manager</div>
-              <div className="text-gray-600">{manager}</div>
+      <div className="flex flex-col min-h-screen bg-white px-0">
+        {/* Header */}      
+        <div className="text-center p-2">
+          <h1 className="text-xl font-semibold text-blue-600">{team.team_name}</h1>
+          <h1 className="text-xl font-semibold text-blue-600">Roster</h1>
+            <div className={`mt-2 mb-2 grid grid-cols-3 gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}>
+              <div>
+                <div className="font-bold text-gray-600">League</div>
+                <div className="text-gray-600">{league.league_name}</div>
+              </div>
+              <div>
+                <div className="font-bold text-gray-600">Game</div>
+                <div className="text-gray-600">{league.game_code.toUpperCase()}</div>
+              </div>
+              <div>
+                <div className="font-bold text-gray-600">Manager</div>
+                <div className="text-gray-600">{manager}</div>
+              </div>
             </div>
           </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto px-0 sm:px-4">
+          <table className="w-full table-fixed text-[10px] sm:text-xs border rounded-lg">
+            <thead>
+              {/* Stat Header Above */}
+              <tr className="bg-blue-500 text-white text-center">
+                {statHeaderList.map((header, i) => (
+                  <th key={i} className="p-1 whitespace-nowrap">{header.abbr}</th>
+                ))}
+              </tr>
+            </thead>
+          </table>
+          <table className="w-full table-auto text-xs sm:text-sm border rounded-lg">
+            <thead className="bg-teal-100">
+              
+              <tr className="text-left">
+                <th className="p-2 whitespace-nowrap">Name</th>
+                <th className="p-2 whitespace-nowrap">Team</th>
+                <th className="p-2 whitespace-nowrap">Position</th>
+                <th className="p-2 whitespace-nowrap">Points</th>
+                <th className="p-2 whitespace-nowrap">Rank</th>
+                <th className="p-2 ">End Date</th>
+              </tr>            
+            
+            </thead>
+            <tbody>
+              {[...players]
+                .filter((p) => player_order.includes(p.position)) // optional: exclude unknown positions
+                .sort((a, b) => {
+                  const posA = player_order.indexOf(a.position);
+                  const posB = player_order.indexOf(b.position);
+
+                  if (posA !== posB) return posA - posB;
+
+                  // same position: sort by points descending
+                  const pointsA = parseFloat(a.points || '0');
+                  const pointsB = parseFloat(b.points || '0');
+                  return pointsB - pointsA;
+                })
+                .map((player: Player, index: number) => {
+                  const isOnMarket = player.is_on_market === true;
+
+                  const rowProps = isOnMarket
+                    ? {}
+                    : {
+                        onClick: () => isMobile && handlePlayerClick(player, players),
+                        onDoubleClick: () => !isMobile && handlePlayerClick(player, players),
+                      };
+
+                  return (
+                    <>
+                    <tr
+                      key={player.player_id || index}
+                      className={`border-t ${
+                        isOnMarket
+                          ? 'cursor-not-allowed'
+                          : player.is_borrowed
+                          ? 'text-red-600 cursor-pointer'
+                          : 'cursor-pointer hover:bg-gray-100'
+                      }`}
+                      style={isOnMarket ? { backgroundColor: app_colors.is_on_market } : undefined}
+                    {...rowProps}
+                    >
+                      <td className="p-2 break-words">{player.name}</td>
+                      <td className="p-2">{player.player_team.toUpperCase()}</td>
+                      <td className="p-2">{player.position}</td>
+                      <td className="p-2">
+                        {player?.points ? parseFloat(player.points).toFixed(2) : '- -'}
+                      </td>
+                      <td className="p-2">- -</td>
+                      <td className="p-2">{player.return_date? (() => {
+                                  try {
+                                    const [dateTimePart] = player.return_date.split(/ [A-Z]{3,4}$/);
+                                    const [datePart, timePart] = dateTimePart.split(' ');
+                                    const [month, day, year] = datePart.split('-');
+                                    const isoString = `${year}-${month}-${day}T${timePart}`;
+                                    const parsedDate = new Date(isoString);
+                                    if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+
+                                    return parsedDate
+                                      .toLocaleString(app_locale, {
+                                        month: '2-digit',
+                                        day: '2-digit'
+                                        //hour: '2-digit',
+                                        //minute: '2-digit',
+                                        //hour12: false,
+                                      })
+                                      .replace(',', '-')
+                                      .replace(' ', '');
+                                  } catch {
+                                    return 'Invalid Date';
+                                  }
+                                })()
+                                : '- -'}</td>
+                    </tr>
+                    <tr>
+                    {/* Stat values */}
+                      {statHeaderList.map((header, i) => {
+                        const matchedStat = player.stats?.find(
+                          (s) => s.display_category === header.category && s.stat_abbr === header.abbr
+                        );
+                        return (
+                          <td key={i} className="p-0 text-center">
+                            {matchedStat?.stat_value ?? '-'}
+                          </td>
+                        );
+                      })}
+                      </tr>
+                    </>
+                  );
+                  
+                })}
+            </tbody>
+          </table>
         </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto px-0 sm:px-4">
-        <table className="w-full table-auto text-xs sm:text-sm border rounded-lg">
-          <thead className="bg-teal-100">
-            <tr className="text-left">
-              <th className="p-2 whitespace-nowrap">Name</th>
-              <th className="p-2 whitespace-nowrap">Team</th>
-              <th className="p-2 whitespace-nowrap">Position</th>
-              <th className="p-2 whitespace-nowrap">Points</th>
-              <th className="p-2 whitespace-nowrap">Rank</th>
-              <th className="p-2 ">End Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...players]
-              .filter((p) => player_order.includes(p.position)) // optional: exclude unknown positions
-              .sort((a, b) => {
-                const posA = player_order.indexOf(a.position);
-                const posB = player_order.indexOf(b.position);
-
-                if (posA !== posB) return posA - posB;
-
-                // same position: sort by points descending
-                const pointsA = parseFloat(a.points || '0');
-                const pointsB = parseFloat(b.points || '0');
-                return pointsB - pointsA;
-              })
-              .map((player: Player, index: number) => {
-                const isOnMarket = player.is_on_market === true;
-
-                const rowProps = isOnMarket
-                  ? {}
-                  : {
-                      onClick: () => isMobile && handlePlayerClick(player, players),
-                      onDoubleClick: () => !isMobile && handlePlayerClick(player, players),
-                    };
-
-                return (
-                  <tr
-                    key={player.player_id || index}
-                    className={`border-t ${
-                      isOnMarket
-                        ? 'cursor-not-allowed'
-                        : player.is_borrowed
-                        ? 'text-red-600 cursor-pointer'
-                        : 'cursor-pointer hover:bg-gray-100'
-                    }`}
-                    style={isOnMarket ? { backgroundColor: app_colors.is_on_market } : undefined}
-                   {...rowProps}
-                  >
-                    <td className="p-2 break-words">{player.name}</td>
-                    <td className="p-2">{player.player_team.toUpperCase()}</td>
-                    <td className="p-2">{player.position}</td>
-                    <td className="p-2">
-                      {player?.points ? parseFloat(player.points).toFixed(2) : '- -'}
-                    </td>
-                    <td className="p-2">- -</td>
-                    <td className="p-2">{player.return_date? (() => {
-                                try {
-                                  const [dateTimePart] = player.return_date.split(/ [A-Z]{3,4}$/);
-                                  const [datePart, timePart] = dateTimePart.split(' ');
-                                  const [month, day, year] = datePart.split('-');
-                                  const isoString = `${year}-${month}-${day}T${timePart}`;
-                                  const parsedDate = new Date(isoString);
-                                  if (isNaN(parsedDate.getTime())) return 'Invalid Date';
-
-                                  return parsedDate
-                                    .toLocaleString(app_locale, {
-                                      month: '2-digit',
-                                      day: '2-digit'
-                                      //hour: '2-digit',
-                                      //minute: '2-digit',
-                                      //hour12: false,
-                                    })
-                                    .replace(',', '-')
-                                    .replace(' ', '');
-                                } catch {
-                                  return 'Invalid Date';
-                                }
-                              })()
-                              : '- -'}</td>
-                  </tr>
-                );
-              })}
-          </tbody>
-
-
-        </table>
       </div>
-    </div>
-  );
-  
+    );
+    
+
+ 
+
 };
 
 export default RosterScreen;
