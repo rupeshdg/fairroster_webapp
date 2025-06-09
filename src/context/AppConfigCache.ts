@@ -1,6 +1,8 @@
+import {PlayerStats} from '../api/Interfaces'
 
 interface GameSettings {
   player_order: string[];
+  player_stats: [PlayerStats]
 }
 interface LeagueSettings {
   rapid_order: boolean;

@@ -1,0 +1,40 @@
+
+export interface PlayerStats {
+    stat_id: number,
+    display_category: string,
+    stat_name: string,
+    stat_abbr: string,
+    stat_value: string,
+}
+
+export interface Player {
+    fsr_team_id: number,
+    owner_id: string,
+    player_id : string,
+    player_key : string,
+    name : string,
+    player_team : string,
+    player_team_full: string,
+    position : string,
+    primary_position: string,
+    selected_position: string,
+    position_type: string,
+    player_profile_url : string,
+    headshots: string,
+    points : string , 
+    uniform_number: number,
+    is_on_team: boolean,
+    is_borrowed: boolean,
+    borrowed_from: string,
+    borrowed_from_team: string,
+    is_lended: boolean,
+    lended_to: string,
+    lended_to_team: string,
+    is_on_market: boolean,
+    start_date: string,
+    return_date: string,
+    order_id: number,
+    order_type: string,
+    borrow_cost: number,
+    stats: [PlayerStats]
+};

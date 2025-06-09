@@ -5,8 +5,10 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { fetchRoster } from '../api/fsrApi';
+import { Player } from '../api/Interfaces';
 import { getConfig } from '../Utils/config'
 import { useAppConfig } from '../context/ConfigProvider';
+
 
 interface PlayerData {
   manager : string,
@@ -31,7 +33,7 @@ interface PlayerData {
   ]
 }
 
-interface Player {
+interface Player_XX {
   fsr_team_id: number,
   owner_id: string,
   player_id : string,

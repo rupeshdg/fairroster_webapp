@@ -5,6 +5,7 @@ import RepoDialog  from '../components/Dialog/RepoDialog'
 import BidDialog from '../components/Dialog/BidDialog'
 import OfferDialog from '../components/Dialog/OfferDialog'
 import { getConfig } from '../Utils/config'
+import { useAppConfig } from '../context/ConfigProvider';
 
 const PlayerProfileScreen = () => {
   const location = useLocation();
@@ -26,7 +27,14 @@ const PlayerProfileScreen = () => {
   const [askPrice, setAskPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
   const {  order_type, app_locale } = getConfig();
+  const appConfig= useAppConfig();
   const initialHistoryLength = useRef(window.history.length);
+
+  // Extract stat headers
+  const statCategories = appConfig?.game_settings?.player_stats || {};
+  const statHeaderList = Object.entries(statCategories).flatMap(([category, stats]) =>
+    stats.map((abbr) => ({ category, abbr }))
+  );
 
   useEffect(() => {
     if (!player) {
@@ -330,7 +338,50 @@ const PlayerProfileScreen = () => {
             <tr><td className="bg-blue-200 p-2 font-semibold">Game Points</td><td className="p-2">{player.points}</td></tr>
             </tbody>
         </table>
-        
+        {/* debug 
+          <div>
+            <pre>PLayer Stats</pre>
+              <pre>{JSON.stringify(player?.player_stats, null, 2)}</pre>
+          </div>
+        */}
+        <div className="overflow-x-auto mt-4 px-0 sm:px-4">
+        <table className="w-full table-fixed text-[10px] sm:text-xs border rounded-lg">
+        <thead>
+          {/* Stat Header Above */}
+          <tr className="bg-blue-500 text-white text-center">
+            {statHeaderList.map((header, i) => (
+              <th key={i} className="p-1 whitespace-nowrap">{header.abbr}</th>
+            ))}
+          </tr>
+          </thead>
+          <tbody>
+            <tr>
+                {statHeaderList.map((header, i) => {
+                  let statArray = [];
+                  try {
+                    statArray = JSON.parse(player?.player_stats || '[]');
+                  } catch (e) {
+                    console.error("Failed to parse player_stats", e);
+                  }
+
+                  const stat = statArray.find(
+                    (s) =>
+                      s.display_category === header.category &&
+                      s.stat_abbr === header.abbr
+                  );
+
+                  return (
+                    <td key={i} className="p-2 text-center">
+                      {stat?.stat_value ?? '-'}
+                    </td>
+                  );
+                })}
+              </tr>
+
+          </tbody>
+        </table>
+        </div>
+
         <div>
           {renderContent()}
         </div>
