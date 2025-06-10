@@ -6,6 +6,7 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader, getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
+import { Player } from '../api/Interfaces';
 import { useAppConfig } from '../context/ConfigProvider';
 
 interface PlayerXX {
@@ -29,7 +30,7 @@ interface PlayerXX {
   borrow_cost: number
 }
 
-interface Player {
+interface Player_YY {
   fsr_team_id: number,
   owner_id: string,
   player_id : string,

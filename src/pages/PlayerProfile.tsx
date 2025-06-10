@@ -30,11 +30,14 @@ const PlayerProfileScreen = () => {
   const appConfig= useAppConfig();
   const initialHistoryLength = useRef(window.history.length);
 
-  // Extract stat headers
-  const statCategories = appConfig?.game_settings?.player_stats || {};
-  const statHeaderList = Object.entries(statCategories).flatMap(([category, stats]) =>
-    stats.map((abbr) => ({ category, abbr }))
-  );
+  // Extract stat headers in correct order
+  // Ensure it's an array before using flatMap
+  const statGroups = Array.isArray(appConfig?.game_settings?.player_stats) ? appConfig.game_settings.player_stats : [];
+
+  const statHeaderList = statGroups.flatMap(group => {
+    const category = Object.keys(group)[0];
+    return group[category].map(abbr => ({ category, abbr }));
+  });
 
   useEffect(() => {
     if (!player) {
@@ -338,48 +341,64 @@ const PlayerProfileScreen = () => {
             <tr><td className="bg-blue-200 p-2 font-semibold">Game Points</td><td className="p-2">{player.points}</td></tr>
             </tbody>
         </table>
-        {/* debug 
+        {/* debug
           <div>
             <pre>PLayer Stats</pre>
-              <pre>{JSON.stringify(player?.player_stats, null, 2)}</pre>
+              <pre>{JSON.stringify(statGroups, null, 2)}</pre>
           </div>
         */}
-        <div className="overflow-x-auto mt-4 px-0 sm:px-4">
+        <div className="overflow-x-auto mt-2 px-0 sm:px-4">
         <table className="w-full table-fixed text-[10px] sm:text-xs border rounded-lg">
-        <thead>
-          {/* Stat Header Above */}
-          <tr className="bg-blue-500 text-white text-center">
-            {statHeaderList.map((header, i) => (
-              <th key={i} className="p-1 whitespace-nowrap">{header.abbr}</th>
-            ))}
-          </tr>
+          <thead>
+            {/* Category Row */}
+            <tr className="bg-gray-300 text-gray-700 text-center text-[10px]">
+              {statGroups.map((group, idx) => {
+                const category = Object.keys(group)[0];
+                const abbrs = group[category];
+                return (
+                  <th key={idx} colSpan={abbrs.length} className="p-1 border border-gray-400">
+                    {category}
+                  </th>
+                );
+              })}
+            </tr>
+
+            {/* Abbreviation Row */}
+            <tr className="bg-gray-100 text-gray-800 text-light text-center text-[9px]">
+              {statHeaderList.map((header, i) => (
+                <th key={i} className="p-1 border border-gray-400">
+                  {header.abbr}
+                </th>
+              ))}
+            </tr>
           </thead>
+
           <tbody>
-            <tr>
-                {statHeaderList.map((header, i) => {
-                  let statArray = [];
-                  try {
-                    statArray = JSON.parse(player?.player_stats || '[]');
-                  } catch (e) {
-                    console.error("Failed to parse player_stats", e);
-                  }
+            <tr className="bg-gray-100 text-black text-light text-center text-[9px]">
+              {statHeaderList.map((header, i) => {
+                let statArray = [];
+                try {
+                  statArray = JSON.parse(player?.player_stats || '[]');
+                } catch (e) {
+                  console.error("Failed to parse player_stats", e);
+                }
 
-                  const stat = statArray.find(
-                    (s) =>
-                      s.display_category === header.category &&
-                      s.stat_abbr === header.abbr
-                  );
+                const stat = statArray.find(
+                  (s) =>
+                    s.display_category === header.category &&
+                    s.stat_abbr === header.abbr
+                );
 
-                  return (
-                    <td key={i} className="p-2 text-center">
-                      {stat?.stat_value ?? '-'}
-                    </td>
-                  );
-                })}
-              </tr>
-
+                return (
+                  <td key={i} className="p-2 text-center">
+                    {stat?.stat_value ?? '-'}
+                  </td>
+                );
+              })}
+            </tr>
           </tbody>
         </table>
+
         </div>
 
         <div>
