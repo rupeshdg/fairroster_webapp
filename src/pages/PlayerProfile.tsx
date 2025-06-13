@@ -6,6 +6,7 @@ import BidDialog from '../components/Dialog/BidDialog'
 import OfferDialog from '../components/Dialog/OfferDialog'
 import { getConfig } from '../Utils/config'
 import { useAppConfig } from '../context/ConfigProvider';
+import { getPlayerStatsHeader } from '../api/fsrApi'
 
 const PlayerProfileScreen = () => {
   const location = useLocation();
@@ -30,14 +31,8 @@ const PlayerProfileScreen = () => {
   const appConfig= useAppConfig();
   const initialHistoryLength = useRef(window.history.length);
 
-  // Extract stat headers in correct order
-  // Ensure it's an array before using flatMap
-  const statGroups = Array.isArray(appConfig?.game_settings?.player_stats) ? appConfig.game_settings.player_stats : [];
-
-  const statHeaderList = statGroups.flatMap(group => {
-    const category = Object.keys(group)[0];
-    return group[category].map(abbr => ({ category, abbr }));
-  });
+  const statGroups = getPlayerStatsHeader().groups;
+  const statHeaderList = getPlayerStatsHeader().header;
 
   useEffect(() => {
     if (!player) {

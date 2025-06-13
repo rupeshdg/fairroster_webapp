@@ -1,10 +1,9 @@
-import {useEffect, useState} from "react";
+import {useEffect, useState, Fragment} from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
-import { getApiHeader,getApiBaseURL } from '../Utils/helper';
-import { fetchRoster } from '../api/fsrApi';
+import { fetchRoster, getPlayerStatsHeader } from '../api/fsrApi';
 import { Player } from '../api/Interfaces';
 import { getConfig } from '../Utils/config'
 import { useAppConfig } from '../context/ConfigProvider';
@@ -77,52 +76,8 @@ const RosterScreen = () => {
   const { app_colors, app_locale } = getConfig();
   const appConfig= useAppConfig();
   
-/*
-  //moved to ./api/fsrApi.ts
-  const fetchRoster = async () => {
-
-    const apiHeader = getApiHeader();
-      
-    if (!apiHeader.token) {
-      throw new Error("Missing JWT token");
-    }
-    
-    //console.log("Refreshing cache..calling fetchRoster.")
-    
-    const res = await fetch(`${getApiBaseURL()}/auth/user/roster?token=${apiHeader.token}`, {
-      headers: apiHeader.header,
-    });
-
-    if (!res.ok) throw new Error(`Failed to fetch roster: ${res.status}`);
-
-    const results = await res.json();
-    console.log("Refreshing roster cache..with.",results)
-    return results.roster_data;
-  };
-*/  
-/*
-  const fetchRoster = async () => {
-    const token = localStorage.getItem('app_jwt');
-    if (!token) return;
-  
-    try {
-      console.log("Fetching roster /auth/user/roster");
-      const res = await fetch(`${getApiBaseURL()}/auth/user/roster`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (!res.ok) throw new Error('Failed to fetch roster');
-      const roster = await res.json();
-      console.log("Fetched roster : ", roster)
-      setData(roster);
-      setLoading(false); // ✅ Move here
-    } catch (err) {
-      console.error('Roster fetch error:', err);
-      setLoading(false); // ✅ Ensure loading stops on error too
-    }
-  };
-*/
+  const statGroups = getPlayerStatsHeader().groups;
+  const statHeaderList = getPlayerStatsHeader().header;
  
   const {
     data ,
@@ -289,92 +244,122 @@ const RosterScreen = () => {
         </div>
 
       {/* Table */}
-      <div className="overflow-x-auto px-0 sm:px-4">
-        <table className="w-full table-auto text-xs sm:text-sm border rounded-lg">
-          <thead className="bg-teal-100">
-            <tr className="text-left">
-              <th className="p-2 whitespace-nowrap">Name</th>
-              <th className="p-2 whitespace-nowrap">Team</th>
-              <th className="p-2 whitespace-nowrap">Position</th>
-              <th className="p-2 whitespace-nowrap">Points</th>
-              <th className="p-2 whitespace-nowrap">Rank</th>
-              <th className="p-2 ">End Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...players]
-              .filter((p) => player_order.includes(p.position)) // optional: exclude unknown positions
-              .sort((a, b) => {
-                const posA = player_order.indexOf(a.position);
-                const posB = player_order.indexOf(b.position);
-
-                if (posA !== posB) return posA - posB;
-
-                // same position: sort by points descending
-                const pointsA = parseFloat(a.points || '0');
-                const pointsB = parseFloat(b.points || '0');
-                return pointsB - pointsA;
-              })
-              .map((player: Player, index: number) => {
-                const isOnMarket = player.is_on_market === true;
-
-                const rowProps = isOnMarket
-                  ? {}
-                  : {
-                      onClick: () => isMobile && handlePlayerClick(player, players),
-                      onDoubleClick: () => !isMobile && handlePlayerClick(player, players),
-                    };
-
+        <div className="overflow-x-auto px-0 sm:px-4">
+        <table className="w-full table-fixed text-[10px] sm:text-xs border rounded-lg">
+          <thead>
+            {/* Category Row */}
+            <tr className="bg-white-300 text-gray-700 text-center text-[10px]">
+              {statGroups.map((group, idx) => {
+                const category = Object.keys(group)[0];
+                const abbrs = group[category];
                 return (
-                  <tr
-                    key={player.player_id || index}
-                    className={`border-t ${
-                      isOnMarket
-                        ? 'cursor-not-allowed'
-                        : player.is_borrowed
-                        ? 'text-red-600 cursor-pointer'
-                        : 'cursor-pointer hover:bg-gray-100'
-                    }`}
-                    style={isOnMarket ? { backgroundColor: app_colors.is_on_market } : undefined}
-                   {...rowProps}
-                  >
-                    <td className="p-2 break-words">{player.name}</td>
-                    <td className="p-2">{player.player_team.toUpperCase()}</td>
-                    <td className="p-2">{player.position}</td>
-                    <td className="p-2">
-                      {player?.points ? parseFloat(player.points).toFixed(2) : '- -'}
-                    </td>
-                    <td className="p-2">- -</td>
-                    <td className="p-2">{player.return_date? (() => {
-                                try {
-                                  const [dateTimePart] = player.return_date.split(/ [A-Z]{3,4}$/);
-                                  const [datePart, timePart] = dateTimePart.split(' ');
-                                  const [month, day, year] = datePart.split('-');
-                                  const isoString = `${year}-${month}-${day}T${timePart}`;
-                                  const parsedDate = new Date(isoString);
-                                  if (isNaN(parsedDate.getTime())) return 'Invalid Date';
-
-                                  return parsedDate
-                                    .toLocaleString(app_locale, {
-                                      month: '2-digit',
-                                      day: '2-digit'
-                                      //hour: '2-digit',
-                                      //minute: '2-digit',
-                                      //hour12: false,
-                                    })
-                                    .replace(',', '-')
-                                    .replace(' ', '');
-                                } catch {
-                                  return 'Invalid Date';
-                                }
-                              })()
-                              : '- -'}</td>
-                  </tr>
+                  <th key={idx} colSpan={abbrs.length} className="p-1 border border-gray-400">
+                    {category}
+                  </th>
                 );
               })}
+            </tr>
+
+            {/* Abbreviation Row */}
+            <tr className="bg-white-100 text-blue-800 text-light text-center text-[9px]">
+              {statHeaderList.map((header, i) => (
+                <th key={i} className="p-1 border border-gray-400">
+                  {header.abbr}
+                </th>
+              ))}
+            </tr>
+        </thead>
+        <tbody>
+        {[...players]
+          .filter((p) => player_order.includes(p.position))
+          .sort((a, b) => {
+            const posA = player_order.indexOf(a.position);
+            const posB = player_order.indexOf(b.position);
+            if (posA !== posB) return posA - posB;
+            return parseFloat(b.points || '0') - parseFloat(a.points || '0');
+          })
+          .map((player, index) => {
+            const isOnMarket = player.is_on_market === true;
+            const rowProps = isOnMarket
+              ? {
+                  onClick: () => isMobile && handlePlayerClick(player, players),
+                  onDoubleClick: () => !isMobile && handlePlayerClick(player, players),
+                }
+              : {
+                  onClick: () => isMobile && handlePlayerClick(player, players),
+                  onDoubleClick: () => !isMobile && handlePlayerClick(player, players),
+            };
+
+            let statArray = [];
+            try {
+              statArray = JSON.parse(player?.player_stats || '[]');
+            } catch (e) {
+              console.error("Failed to parse player_stats", e);
+            }
+
+            return (
+              <Fragment key={player.player_id || index}>
+                {/* Player Info Row */}
+                <tr
+                  className={`border-t ${
+                    isOnMarket
+                      ? 'cursor-pointer'
+                      : player.is_borrowed
+                      ? 'text-red-600 cursor-pointer'
+                      : 'cursor-pointer hover:bg-gray-100'
+                  }`}
+                  style={isOnMarket ? { backgroundColor: app_colors.is_on_market } : undefined}
+                  {...rowProps}
+                >
+                  <td colSpan={statHeaderList.length} className="p-2">
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-y-1 text-[10px] text-gray-700 text-center">
+                      <div><span className="font-bold">Name: </span> {player.name}</div>
+                      <div><span className="font-bold">Team: </span> {player.player_team.toUpperCase()}</div>
+                      <div><span className="font-bold">Position: </span> {player.position}</div>
+                      <div><span className="font-bold">Points: </span> {player.points ? parseFloat(player.points).toFixed(2) : '- -'}</div>
+                      <div><span className="font-bold">Rank: </span> - -</div>
+                      <div>
+                        <span className="font-bold">Return:</span>{" "}
+                        {player.return_date ? (() => {
+                          try {
+                            const [dateTimePart] = player.return_date.split(/ [A-Z]{3,4}$/);
+                            const [datePart, timePart] = dateTimePart.split(' ');
+                            const [month, day, year] = datePart.split('-');
+                            const isoString = `${year}-${month}-${day}T${timePart}`;
+                            const parsedDate = new Date(isoString);
+                            if (isNaN(parsedDate.getTime())) return 'Invalid Date';
+                            return parsedDate
+                              .toLocaleString(app_locale, { month: '2-digit', day: '2-digit' })
+                              .replace(',', '-')
+                              .replace(' ', '');
+                          } catch {
+                            return 'Invalid Date';
+                          }
+                        })() : '- -'}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                {/* Stat Row */}
+                <tr className="text-center text-blue-800 text-[10px] border-b"
+                  style={isOnMarket ? { backgroundColor: app_colors.is_on_market } : undefined}
+                >
+                  {statHeaderList.map((header, i) => {
+                    const stat = statArray.find(
+                      (s) => s.display_category === header.category && s.stat_abbr === header.abbr
+                    );
+                    return (
+                      <td key={i} className="p-1 ">
+                        {stat?.stat_value ?? '-'}
+                      </td>
+                    );
+                  })}
+                </tr>
+              </Fragment>
+            );
+          })}
           </tbody>
-
-
         </table>
       </div>
     </div>

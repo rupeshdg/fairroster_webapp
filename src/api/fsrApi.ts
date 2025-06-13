@@ -1,4 +1,5 @@
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
+import { useAppConfig } from '../context/ConfigProvider';
 
 export const fetchRoster = async () => {
 
@@ -21,3 +22,17 @@ export const fetchRoster = async () => {
     return results.roster_data;
   };
   
+export const getPlayerStatsHeader = () => {
+  const appConfig= useAppConfig();
+    
+    // Extract stat headers in correct order
+    // Ensure it's an array before using flatMap
+    const playerStatGroups = Array.isArray(appConfig?.game_settings?.player_stats) ? appConfig.game_settings.player_stats : [];
+  
+    const playerStatHeaderList = playerStatGroups.flatMap(group => {
+      const category = Object.keys(group)[0];
+      return group[category].map(abbr => ({ category, abbr }));
+    });
+  
+    return {"groups": playerStatGroups, "header":playerStatHeaderList};
+}
