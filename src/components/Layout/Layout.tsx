@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
-import ESCLogo256 from '../../assets/ESC_Logo_512.png'
+import FSELogo256 from '../../assets/fse_logo_512.png'
 
 const Layout = () => {
   const containerClass = isMobile ? 'w-full max-w-full px-2' : 'w-[60%] mx-auto';
@@ -13,12 +13,12 @@ const Layout = () => {
         <div className="w-full max-w-full">
         <div className={`${containerClass} py-3 flex justify-center items-center gap-2 sm:gap-4`}>
             <img 
-              src={ESCLogo256}
-              alt="Educational Sports Community"
+              src={FSELogo256}
+              alt="Fantasy Sport Exchange"
               className="h-8 w-8 sm:h-10 sm:w-10 object-contain"
             />
             <span className="text-base sm:text-xl font-semibold text-purple-700">
-              Welcome to Fantasy Sports Trading
+              Welcome to Fantasy Sport Exchange
             </span>
           </div>
         </div>
