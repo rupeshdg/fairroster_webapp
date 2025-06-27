@@ -78,7 +78,8 @@ const RosterScreen = () => {
   
   const statGroups = getPlayerStatsHeader().groups;
   const statHeaderList = getPlayerStatsHeader().header;
- 
+
+  
   const {
     data ,
     isLoading,
@@ -211,6 +212,7 @@ const RosterScreen = () => {
   const team = data.team_info[0];
   const league = data.league_info;
   const players = data?.player_list;
+  console.log("player?.player_stats :",players[0].player_stats);
 
   if ( !appConfig?.game_settings?.player_order || appConfig?.game_settings?.player_order === undefined ) {
     navigate('/home');
@@ -347,7 +349,7 @@ const RosterScreen = () => {
                 >
                   {statHeaderList.map((header, i) => {
                     const stat = statArray.find(
-                      (s) => s.display_category === header.category && s.stat_abbr === header.abbr
+                      (s) => s.display_category?.toLowerCase() === header.category?.toLowerCase() && s.stat_abbr === header.abbr
                     );
                     return (
                       <td key={i} className="p-1 ">

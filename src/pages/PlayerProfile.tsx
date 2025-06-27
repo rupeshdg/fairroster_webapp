@@ -380,7 +380,7 @@ const PlayerProfileScreen = () => {
 
                 const stat = statArray.find(
                   (s) =>
-                    s.display_category === header.category &&
+                    s.display_category?.toLowerCase() === header.category?.toLowerCase() &&
                     s.stat_abbr === header.abbr
                 );
 
