@@ -1,19 +1,20 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { getApiBaseURL, getApiHeader } from '../Utils/helper';
-import { getCachedAppConfig, setCachedAppConfig, AppConfig } from './AppConfigCache';
+import { AppConfig } from './AppConfigCache';
+import { getCachedAppConfig, setCachedAppConfig } from './AppConfigCache';
 
-const ConfigContext = createContext<AppConfig | null>(null);
+const ConfigContext = createContext<AppConfig[] | null>(null);
 
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
   
-const [config, setAppConfig] = useState<AppConfig | null>(getCachedAppConfig());
+const [config, setAppConfig] = useState<AppConfig[] | null>();
 
   useEffect(() => {
 
     const loadAppConfig = async () => {
-      //if (getCachedAppConfig()) {
-      //  return;
-      //}
+      if (getCachedAppConfig()) {
+        return;
+      }
       
       const apiHeader = getApiHeader();
       try {
@@ -26,7 +27,7 @@ const [config, setAppConfig] = useState<AppConfig | null>(getCachedAppConfig());
 
         if (!res.ok) throw new Error('Failed to load league config');
         const result = await res.json();
-        //console.log("loadAppConfig.result : ",result)
+        console.log("setAppConfig.result.app_config.config : ",result.app_config.config)
         setCachedAppConfig(result.app_config.config);
         setAppConfig(result.app_config.config);
 

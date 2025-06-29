@@ -8,58 +8,8 @@ import { getApiHeader, getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
 import { Player } from '../api/Interfaces';
 import { useAppConfig } from '../context/ConfigProvider';
-
-interface PlayerXX {
-  player_id: string;
-  player_key: string;
-  name: string;
-  player_team: string;
-  player_team_full: string,
-  position : string,
-  primary_position: string,
-  selected_position: string,
-  position_type: string,
-  player_profile_url : string,
-  headshots: string,
-  points : string , 
-  uniform_number: number,
-  is_on_market: boolean,
-  order_id: number,
-  order_type: string,
-  is_on_team: boolean,
-  borrow_cost: number
-}
-
-interface Player_YY {
-  fsr_team_id: number,
-  owner_id: string,
-  player_id : string,
-  player_key : string,
-  name : string,
-  player_team : string,
-  player_team_full: string,
-  position : string,
-  primary_position: string,
-  selected_position: string,
-  position_type: string,
-  player_profile_url : string,
-  headshots: string,
-  points : string , 
-  uniform_number: number,
-  is_on_team: boolean,
-  is_borrowed: boolean,
-  borrowed_from: string,
-  borrowed_from_team: string,
-  is_lended: boolean,
-  lended_to: string,
-  lended_to_team: string,
-	is_on_market: boolean,
-	start_date: string,
-	return_date: string,
-  order_id: number,
-  order_type: string,
-  borrow_cost: number
-};
+import { LeagueConfig } from '../context/AppConfigCache';
+import { setAppConfig, getAppConfig } from '../Utils/storage';
 
 interface TeamData {
   team_key: string;
@@ -100,19 +50,48 @@ const HomeScreen = () => {
   const [highlightPlayerId, setHighlightPlayerId] = useState<string | null>(null);
   const [matchedPlayer, setMatchedPlayer] = useState<any | null>(null);
   const highlightedRowRef = useRef<HTMLTableRowElement>(null);
+  const [selectedConfigIndex, setSelectedConfigIndex] = useState(0);
+  const [allAppConfigs, setAllAppConfigs] = useState<LeagueConfig[]>([]);
+  const [currentConfig, setCurrentConfig] = useState<LeagueConfig | null>(null);
+  const [configReady, setConfigReady] = useState(false);
+  const [leagueChanged, setLeagueChanged] = useState(false);
+
+  useEffect(() => {
+    console.log("useEffect.appConfig :",appConfig);
+    if (appConfig?.length > 0) {
+      setAllAppConfigs(appConfig);
+
+      const stored = getAppConfig();
+      console.log("useEffect.stored :",stored);
+      if (!stored) {
+        console.log("useEffect.appConfig[0] :",appConfig[0]);
+        setAppConfig(appConfig[0]);
+        setCurrentConfig(appConfig[0]);
+        setSelectedConfigIndex(0);
+      } else {
+        const index = appConfig.findIndex(cfg =>
+          cfg.league_key === stored.league_key);
+        setSelectedConfigIndex(index >= 0 ? index : 0);
+        setCurrentConfig(stored);
+      }
+      setConfigReady(true);
+      setLeagueChanged(true);
+    }
+  }, [appConfig]);
+
   
+  useEffect(() => {
+    const stored = getAppConfig();
+    if (stored) {
+      setCurrentConfig(stored);
+    }
+  }, []);
 
   // clear highlight when clicking away
   useEffect(() => {
     const timer = setTimeout(() => setHighlightPlayerId(null), 5000);
     return () => clearTimeout(timer);
   }, [highlightPlayerId]);
-
-  useEffect(() => {
-    if (appConfig?.league_settings?.rapid_order !== undefined) {
-      setRapidOrder(appConfig.league_settings.rapid_order);
-    }
-  }, [appConfig]);
 
   const toggleTeam = (teamKey: string) => {
     setExpandedTeam(prev => (prev === teamKey ? null : teamKey));
@@ -127,12 +106,20 @@ const HomeScreen = () => {
 
     console.log("Refreshing cache..calling fetchHome.")
 
-    const res = await fetch(`${getApiBaseURL()}/auth/user/home?token=${apiHeader.token}`, {
+    const params = new URLSearchParams({
+      token: apiHeader.token,
+      game_name: currentConfig?.game_name.toString(),
+      league_key: currentConfig?.league_key.toString(),
+      season: currentConfig?.season.toString()
+    });
+
+    console.log("Callimg home with.",params.toString());
+    const res = await fetch(`${getApiBaseURL()}/auth/user/home?token=${params.toString()}`, {
       headers: apiHeader.header,
     });
 
     if (!res.ok) throw new Error(`Failed to fetch home: ${res.status}`);
-
+    setLeagueChanged(false);
     const results = await res.json();
     console.log("Refreshing cache..with.",results)
     return results.league_info;
@@ -146,9 +133,9 @@ const HomeScreen = () => {
   } = useQuery({
     queryKey: ['home'],
     queryFn: fetchHome,
-    cacheTime: 30 * 60 * 1000,
+    cacheTime: 0, //30 * 60 * 1000,
     staleTime: Infinity,
-    enabled: !!user
+    enabled: (!!user && !!configReady && !!leagueChanged ) //ensure to get executed after user & configReady set
   });
 
   useEffect(() => {
@@ -205,6 +192,16 @@ const HomeScreen = () => {
 
     handleToken();
   }, [location.search, setUser, navigate]);
+
+  const handleConfigChange = (e) => {
+    const index = parseInt(e.target.value);
+    const selected = allAppConfigs[index];
+    setSelectedConfigIndex(index);
+    setCurrentConfig(selected);
+    setAppConfig(selected);
+    setLeagueChanged(true);
+    window.location.reload(); // force refresh dependent components
+  };
 
   const handlePlayerClick = (player: Player) => {
     
@@ -272,24 +269,32 @@ const toggleRapidOrder = async () => {
 
   const league = data.league_data;
   const team = data.team_data;
-  const player_order = appConfig?.game_settings?.player_order.join(', ') || null;
-
+  const player_order = currentConfig.game_settings?.player_order.join(', ') || null;
+  
   return (
     <div className="max-w-full px-4 py-2">
-      {/* Flex container: center title, icon on right */}
-      <div className="flex items-center justify-between">
+      
+      {/* Config Dropdown */} 
+      <div className="flex items-center justify-between mt-2 mb-2">
+        <select
+          value={selectedConfigIndex}
+          onChange={handleConfigChange}
+          className="border border-blue-800 text-sm text-white rounded p-1 bg-blue-600 shadow"
+        >
+          {allAppConfigs.map((config, idx) => (
+            <option key={config.league_key} value={idx}>
+              {`${config.game_code.toUpperCase()} - ${config.season} - ${config.league_name}`}
+            </option>
+          ))}
+        </select>
+        {/* Flex container: center title, icon on right */}  
         <div className="w-6" /> {/* Left spacer same size as icon */}
-
-        <h1 className="flex-1 text-2xl font-bold text-center text-gray-500">
-          {league.league_name}
-        </h1>
-
-        <UserCircle
-          className="w-6 h-6 text-blue-700 hover:text-purple-600 cursor-pointer"
-          onClick={() => navigate('/account')}
-        />
-      </div>
-
+          <UserCircle
+            className="w-6 h-6 text-blue-700 hover:text-purple-600 cursor-pointer"
+            onClick={() => navigate('/account')}
+          />        
+        </div>
+      
       {/* League Info below 
       <div className="mt-2 flex justify-center gap-8 sm:gap-8 text-xs sm:text-sm text-gray-700">
         <span className="bg-blue-100 px-2 py-1 rounded">

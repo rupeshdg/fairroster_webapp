@@ -11,12 +11,19 @@ interface LeagueSettings {
   rapid_order_on_market: string;
 }
 
-export interface AppConfig {
+export interface LeagueConfig {
   game_code: string;
+  game_name: string;
   league_id: number;
   league_key: string;
+  league_name: string;
+  season: string,
   game_settings: GameSettings;
   league_settings: LeagueSettings; 
+}
+
+export interface AppConfig {
+  league_config : [LeagueConfig]
 }
 
 let appConfigCache: AppConfig | null = null;
