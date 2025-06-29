@@ -6,7 +6,9 @@ import { jwtDecode } from 'jwt-decode';
 import { fetchRoster, getPlayerStatsHeader } from '../api/fsrApi';
 import { Player } from '../api/Interfaces';
 import { getConfig } from '../Utils/config'
+import { LeagueConfig } from '../context/AppConfigCache';
 import { useAppConfig } from '../context/ConfigProvider';
+import { getAppConfig } from '../Utils/storage';
 
 
 interface PlayerData {
@@ -32,36 +34,6 @@ interface PlayerData {
   ]
 }
 
-interface Player_XX {
-  fsr_team_id: number,
-  owner_id: string,
-  player_id : string,
-  player_key : string,
-  name : string,
-  player_team : string,
-  player_team_full: string,
-  position : string,
-  primary_position: string,
-  selected_position: string,
-  position_type: string,
-  player_profile_url : string,
-  headshots: string,
-  points : string , 
-  uniform_number: number,
-  is_on_team: boolean,
-  is_borrowed: boolean,
-  borrowed_from: string,
-  borrowed_from_team: string,
-  is_lended: boolean,
-  lended_to: string,
-  lended_to_team: string,
-	is_on_market: boolean,
-	start_date: string,
-	return_date: string,
-  order_id: number,
-  order_type: string,
-  borrow_cost: number
-};
 
 const RosterScreen = () => {
   const location = useLocation();
@@ -69,6 +41,7 @@ const RosterScreen = () => {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
+  const [currentConfig, setCurrentConfig] = useState<LeagueConfig | null>(null);
 
   //const [data, setData] = useState<PlayerData[] | null>(null);
   const token = localStorage.getItem('app_jwt');
@@ -79,7 +52,6 @@ const RosterScreen = () => {
   const statGroups = getPlayerStatsHeader().groups;
   const statHeaderList = getPlayerStatsHeader().header;
 
-  
   const {
     data ,
     isLoading,
@@ -114,6 +86,12 @@ const RosterScreen = () => {
     return () => clearTimeout(timer);
   }, [data]);
 
+  useEffect(() => {
+      const stored = getAppConfig();
+      if (stored) {
+        setCurrentConfig(stored);
+      }
+  }, []);
   
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -197,7 +175,6 @@ const RosterScreen = () => {
   */
   
   const handlePlayerClick = (player: Player, players?: [Player]) => {
-    
     const player_list =  data.player_list;
     const league_key = data.league_info.league_key;
     navigate(`/player/${player.player_id}`, { state: { player , league_key, player_list } });
@@ -207,6 +184,9 @@ const RosterScreen = () => {
     return <div className="p-4 text-center text-gray-500">Loading roster...</div>;
   }
   
+  if (data && !data.player_list ) {
+    return <div className="p-4 text-center text-gray-500">Draft Pending...</div>;
+  }
 
   const manager = data.manager;
   const team = data.team_info[0];
@@ -214,14 +194,10 @@ const RosterScreen = () => {
   const players = data?.player_list;
   console.log("player?.player_stats :",players[0].player_stats);
 
-  if ( !appConfig?.game_settings?.player_order || appConfig?.game_settings?.player_order === undefined ) {
+  if ( !currentConfig?.game_settings?.player_order || currentConfig?.game_settings?.player_order === undefined ) {
     navigate('/home');
   }
-
-  const player_order = appConfig?.game_settings?.player_order.join(', ') || null;
-
-  console.log("Player Order: ",appConfig?.game_settings?.player_order)
-  console.log("Player Order joined : ",appConfig?.game_settings?.player_order.join(', '))
+  const player_order = currentConfig.game_settings?.player_order.join(', ') || null;
 
   return (
     <div className="flex flex-col min-h-screen bg-white px-0">

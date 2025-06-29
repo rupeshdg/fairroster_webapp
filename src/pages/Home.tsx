@@ -58,10 +58,11 @@ const HomeScreen = () => {
   useEffect(() => {
     console.log("useEffect.appConfig :",appConfig);
     if (appConfig?.length > 0) {
-      setAllAppConfigs(appConfig);
 
+      setAllAppConfigs(appConfig);
       const stored = getAppConfig();
       console.log("useEffect.stored :",stored);
+
       if (!stored) {
         console.log("useEffect.appConfig[0] :",appConfig[0]);
         setAppConfig(appConfig[0]);
@@ -69,7 +70,7 @@ const HomeScreen = () => {
         setSelectedConfigIndex(0);
       } else {
         const index = appConfig.findIndex(cfg =>
-          cfg.league_key === stored.league_key);
+        cfg.league_key === stored.league_key);
         setSelectedConfigIndex(index >= 0 ? index : 0);
         setCurrentConfig(stored);
       }
@@ -198,7 +199,8 @@ const HomeScreen = () => {
     setCurrentConfig(selected);
     setAppConfig(selected);
     //window.location.reload(); // force refresh dependent components
-    queryClient.removeQueries({ queryKey: ['home'] }); // Optional: clear old cache
+    queryClient.removeQueries({ queryKey: ['home'] }); // Optional: clear old cachequeryClient.removeQueries({ queryKey: ['home'] }); // Optional: clear old cache
+    queryClient.removeQueries({ queryKey: ['roster'] }); // Optional: clear old cache
   };
 
   const handlePlayerClick = (player: Player) => {
