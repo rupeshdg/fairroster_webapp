@@ -54,7 +54,6 @@ const HomeScreen = () => {
   const [allAppConfigs, setAllAppConfigs] = useState<LeagueConfig[]>([]);
   const [currentConfig, setCurrentConfig] = useState<LeagueConfig | null>(null);
   const [configReady, setConfigReady] = useState(false);
-  const [leagueChanged, setLeagueChanged] = useState(false);
 
   useEffect(() => {
     console.log("useEffect.appConfig :",appConfig);
@@ -75,7 +74,6 @@ const HomeScreen = () => {
         setCurrentConfig(stored);
       }
       setConfigReady(true);
-      setLeagueChanged(true);
     }
   }, [appConfig]);
 
@@ -119,7 +117,7 @@ const HomeScreen = () => {
     });
 
     if (!res.ok) throw new Error(`Failed to fetch home: ${res.status}`);
-    setLeagueChanged(false);
+
     const results = await res.json();
     console.log("Refreshing cache..with.",results)
     return results.league_info;
@@ -135,7 +133,7 @@ const HomeScreen = () => {
     queryFn: fetchHome,
     cacheTime: 0, //30 * 60 * 1000,
     staleTime: Infinity,
-    enabled: (!!user && !!configReady && !!leagueChanged ) //ensure to get executed after user & configReady set
+    enabled: (!!user && !!configReady  ) //ensure to get executed after user & configReady set
   });
 
   useEffect(() => {
@@ -199,8 +197,8 @@ const HomeScreen = () => {
     setSelectedConfigIndex(index);
     setCurrentConfig(selected);
     setAppConfig(selected);
-    setLeagueChanged(true);
-    window.location.reload(); // force refresh dependent components
+    //window.location.reload(); // force refresh dependent components
+    queryClient.removeQueries({ queryKey: ['home'] }); // Optional: clear old cache
   };
 
   const handlePlayerClick = (player: Player) => {
@@ -275,7 +273,7 @@ const toggleRapidOrder = async () => {
     <div className="max-w-full px-4 py-2">
       
       {/* Config Dropdown */} 
-      <div className="flex items-center justify-between mt-2 mb-2">
+      <div className="flex items-center justify-between mt-2 mb-4">
         <select
           value={selectedConfigIndex}
           onChange={handleConfigChange}
@@ -296,19 +294,7 @@ const toggleRapidOrder = async () => {
         </div>
       
       {/* League Info below 
-      <div className="mt-2 flex justify-center gap-8 sm:gap-8 text-xs sm:text-sm text-gray-700">
-        <span className="bg-blue-100 px-2 py-1 rounded">
-          Game : {league.game_code.toUpperCase()}
-        </span>
-        <span className="bg-blue-100 px-2 py-1 rounded">
-          Season : {league.season}
-        </span>
-      </div>
-
-      <div className="mt-4 text-left text-gray-700 font-small mb-4">
-        Number of Teams : {league.num_team}
-      </div>
-      */}
+      
       <div className={`mt-2 mb-4 grid grid-cols-3 gap-y-1 text-sm sm:text-sm text-gray-700 text-center`}>
           <div>
             <div className="font-bold text-gray-600">Game</div>
@@ -323,6 +309,7 @@ const toggleRapidOrder = async () => {
             <div className="text-gray-600">{league.num_team}</div>
           </div>
       </div>
+      */}
        {/* 🔁 Toggle for Rapid Market */}
       <div className="px-2 flex justify-center items-center gap-2">
         <span className="text-sm text-gray-700 font-medium">Rapid Market:</span>
