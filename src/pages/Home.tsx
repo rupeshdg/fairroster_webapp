@@ -198,9 +198,16 @@ const HomeScreen = () => {
     setSelectedConfigIndex(index);
     setCurrentConfig(selected);
     setAppConfig(selected);
-    //window.location.reload(); // force refresh dependent components
-    queryClient.removeQueries({ queryKey: ['home'] }); // Optional: clear old cachequeryClient.removeQueries({ queryKey: ['home'] }); // Optional: clear old cache
-    queryClient.removeQueries({ queryKey: ['roster'] }); // Optional: clear old cache
+
+    queryClient.removeQueries({ queryKey: ['home'] });      //clear old cachequeryClient.removeQueries({ queryKey: ['home'] }); // Optional: clear old cache
+    queryClient.removeQueries({ queryKey: ['roster'] });    //clear roster cache of earlier league
+    queryClient.removeQueries({ queryKey: ['bidlist'] });   //clear bidlist cache of earlier league
+    queryClient.removeQueries({ queryKey: ['market'] });    //clear market cache of earlier league
+    queryClient.removeQueries({ queryKey: ['otrmarket'] }); //clear otrmarket cache of earlier league
+    queryClient.removeQueries({ queryKey: ['repomarket'] }); //clear repomarket cache of earlier league
+    queryClient.removeQueries({ queryKey: ['playerlist'] }); //clear playerlist cache of earlier league
+    queryClient.removeQueries({ queryKey: ['trades'] });    //clear trades cache of earlier league
+ 
   };
 
   const handlePlayerClick = (player: Player) => {
