@@ -210,7 +210,9 @@ const Market = () => {
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading repo market...</div>;
   }
-
+  if (data || !data.order_list) {
+    return <div className="p-4 text-center text-gray-500">No repo orders found...</div>;
+  }
   const league = data?.league_info || null;
   const orderList = data?.order_list || null;
   if (!orderList || orderList === null ) {

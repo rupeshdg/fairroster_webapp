@@ -211,7 +211,9 @@ const Market = () => {
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading outright market...</div>;
   }
-
+  if (data || !data.order_list) {
+    return <div className="p-4 text-center text-gray-500">No outright orders found...</div>;
+  }
   //console.log("OTRMarket.data :",data);
 
   const league = data?.league_info || null;
