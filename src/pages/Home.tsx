@@ -282,11 +282,11 @@ const toggleRapidOrder = async () => {
     <div className="max-w-full px-4 py-2">
       
       {/* Config Dropdown */} 
-      <div className="flex items-center justify-between mt-2 mb-4">
+      <div className="flex items-center justify-center mt-2 mb-4">
         <select
           value={selectedConfigIndex}
           onChange={handleConfigChange}
-          className="border border-blue-800 text-sm text-white rounded p-1 bg-blue-600 shadow"
+          className="border border-pruple-800 text-sm text-white rounded p-1 bg-blue-600 shadow"
         >
           {allAppConfigs.map((config, idx) => (
             <option key={config.league_key} value={idx}>

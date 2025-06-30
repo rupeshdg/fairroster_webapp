@@ -6,6 +6,8 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
+import { LeagueConfig } from '../context/AppConfigCache';
+import { getAppConfig } from '../Utils/storage';
 
 
 interface Player {
@@ -78,7 +80,8 @@ const Market = () => {
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([market_type.cash, market_type.player]);
   const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
-
+  const [currentConfig, setCurrentConfig] = useState<LeagueConfig | null>(null);
+  const [configReady, setConfigReady] = useState(false);
   const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
   const refreshMarket = location.state?.refreshMarket;
   const highlightPlayerId = location.state?.highlightPlayerId;
@@ -86,7 +89,15 @@ const Market = () => {
   const fetchMarket = async () => {
     const apiHeader = getApiHeader();
     if (!apiHeader.token) throw new Error("Missing JWT token");
-    const res = await fetch(`${getApiBaseURL()}/auth/user/otrmarket?token=${apiHeader.token}`, {
+
+    const params = new URLSearchParams({
+      token: apiHeader.token,
+      game_name: currentConfig?.game_name.toString(),
+      league_key: currentConfig?.league_key.toString(),
+      season: currentConfig?.season.toString()
+    });
+
+    const res = await fetch(`${getApiBaseURL()}/auth/user/otrmarket?token=${params.toString()}`, {
       headers: apiHeader.header,
     });
     if (!res.ok) throw new Error(`Failed to fetch otrmarket: ${res.status}`);
@@ -100,9 +111,21 @@ const Market = () => {
     staleTime: 0,   // 60*1000 = 1min stale , 0 means Always considered stale
     refetchOnMount: true,
     refetchOnWindowFocus: true,
-    enabled: !!user
+    enabled: (!!user && !!configReady)
   });
 
+  useEffect(() => {
+      const stored = getAppConfig();
+      console.log("OutrightMarket.useEffect.stored :", stored);
+      if (stored) {
+        setCurrentConfig(stored);
+        setConfigReady(true);
+      }else{
+        setConfigReady(false);
+      }
+  }, []);
+
+  
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date().toLocaleTimeString(app_locale, { hour12: false }));
@@ -189,6 +212,7 @@ const Market = () => {
     return <div className="p-4 text-center text-gray-500">Loading outright market...</div>;
   }
 
+  //console.log("OTRMarket.data :",data);
 
   const league = data?.league_info || null;
   const orderList = data?.order_list || null;

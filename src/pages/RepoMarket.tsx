@@ -6,7 +6,8 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
-
+import { LeagueConfig } from '../context/AppConfigCache';
+import { getAppConfig } from '../Utils/storage';
 
 interface Player {
   is_accepting_bid: boolean,
@@ -78,6 +79,8 @@ const Market = () => {
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
   const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
+  const [currentConfig, setCurrentConfig] = useState<LeagueConfig | null>(null);
+  const [configReady, setConfigReady] = useState(false);
 
   const refreshMarket = location.state?.refreshMarket;
   const highlightPlayerId = location.state?.highlightPlayerId;
@@ -85,7 +88,13 @@ const Market = () => {
   const fetchMarket = async () => {
     const apiHeader = getApiHeader();
     if (!apiHeader.token) throw new Error("Missing JWT token");
-    const res = await fetch(`${getApiBaseURL()}/auth/user/repomarket?token=${apiHeader.token}`, {
+    const params = new URLSearchParams({
+      token: apiHeader.token,
+      game_name: currentConfig?.game_name.toString(),
+      league_key: currentConfig?.league_key.toString(),
+      season: currentConfig?.season.toString()
+    });
+    const res = await fetch(`${getApiBaseURL()}/auth/user/repomarket?token=${params.toString()}`, {
       headers: apiHeader.header,
     });
     if (!res.ok) throw new Error(`Failed to fetch repomarket: ${res.status}`);
@@ -99,8 +108,19 @@ const Market = () => {
     staleTime: 60*1000,           // 🔥 0 =Always considered stale
     refetchOnMount: true,
     refetchOnWindowFocus: true,
-    enabled: !!user
+    enabled: (!!user && !! configReady )
   });
+
+  useEffect(() => {
+      const stored = getAppConfig();
+      console.log("OutrightMarket.useEffect.stored :", stored);
+      if (stored) {
+        setCurrentConfig(stored);
+        setConfigReady(true);
+      }else{
+        setConfigReady(false);
+      }
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {

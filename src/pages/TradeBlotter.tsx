@@ -5,6 +5,9 @@ import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
+import { LeagueConfig } from '../context/AppConfigCache';
+import { getAppConfig } from '../Utils/storage';
+
 
 interface tradeInfo {
   bidder_team : string,
@@ -62,27 +65,34 @@ const TradeBlotterScreen = () => {
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
   const [expandedTrade, setExpandedTrade] = useState<number | null>(null);
-
+  const [currentConfig, setCurrentConfig] = useState<LeagueConfig | null>(null);
+  const [configReady, setConfigReady] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([order_type.player_vs_cash, order_type.player_vs_player, order_type.outright]);
   
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightPlayerId, setHighlightPlayerId] = useState<string | null>(null);
   const highlightedRowRef = useRef<HTMLTableRowElement>(null);
+  
 
   
   const toggleTrade = (tradeId: number) => {
     setExpandedTrade(prev => (prev === tradeId ? null : tradeId));
   };
 
-  const fetchTrades = async () => {
+  const fetchTrades = async (config: LeagueConfig) => {
     const apiHeader = getApiHeader();
 
     if (!apiHeader.token) {
       throw new Error("Missing JWT token");
     }
 
+    console.log("fetchTrades, currentConfig: ", config);
+
     const params = new URLSearchParams({
-      token: apiHeader.token
+      token: apiHeader.token,
+      game_name: config?.game_name.toString(),
+      league_key: config?.league_key.toString(),
+      season: config?.season.toString()
     });
 
     const res = await fetch(`${getApiBaseURL()}/auth/user/tradeb?${params.toString()}`, {
@@ -92,28 +102,43 @@ const TradeBlotterScreen = () => {
     if (!res.ok) {
       throw new Error(`Failed to fetch bids: ${res.status}`);
     }
-   
+
     const result = await res.json();
-    //console.log("cbids result:", result.order_bidlist);
-   
     return result.trades;
   };
 
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['trades'],
-    queryFn: fetchTrades,
-    enabled: false,              // ✅ disable automatic fetch
-    cacheTime: 0,                // (optional) no memory cache
-    staleTime: 0,                // (optional) always stale
-    refetchOnMount: false,       // ✅ no auto-fetch on mount
-    refetchOnWindowFocus: false, // ✅ no auto-fetch on tab switch
-  });
 
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['trades', currentConfig?.league_key], // Use config as part of key
+    queryFn: () => fetchTrades(currentConfig!),      // 🔐 safe to use now
+    enabled: !!user && !!configReady && !!currentConfig, // wait until it's ready
+    cacheTime: 0,
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+});
+
+  // ❌ This may run before config is ready, causing confusion
+  /*
   useEffect(() => {
       refetch(); // fetch when the order is loaded
   }, []);
+  */
 
+  useEffect(() => {
+      const stored = getAppConfig();
+      console.log("TradeBlotter.useEffect.stored :", stored);
+      if (stored) {
+        setCurrentConfig(stored);
+      }
+  }, []);
+  //Ensure you call setConfigReady(true) only when stored and user both exist:
+  useEffect(() => {
+    if (currentConfig) {
+      setConfigReady(true);
+    }
+  }, [currentConfig]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -172,6 +197,9 @@ const TradeBlotterScreen = () => {
     return <div className="p-4 text-center text-gray-500">Loading trade history...</div>;
   }
 
+  if (data && !data.trade_list) {
+    return <div className="p-4 text-center text-gray-500">No trades found for the league...</div>;
+  }
   const league = data.league_info;
   const tradeList = data.trade_list;
   const filteredTrades = tradeList.filter((trade) => selectedTypes.includes(trade.order_type));

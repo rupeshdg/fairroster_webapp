@@ -4,7 +4,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import DatePicker from 'react-datepicker';
 import { getConfig } from '../../Utils/config'
 import { getApiBaseURL, getApiHeader, parseDuration } from '../../Utils/helper';
-import { useAppConfig } from '../../context/ConfigProvider';
+import { LeagueConfig } from '../../context/AppConfigCache';
+import { getAppConfig } from '../../Utils/storage';
 import 'react-datepicker/dist/react-datepicker.css';
 
 interface TradeDialogProps {
@@ -20,10 +21,22 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
   const [offerType, setOfferType] = useState<'cash' | 'player'>('cash');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
+  const [currentConfig, setCurrentConfig] = useState<LeagueConfig | null>(null);
+  const [configReady, setConfigReady] = useState(false);
 
   const { order_type, app_locale, market_type } = getConfig();
   const navigate = useNavigate();
-  const appConfig = useAppConfig();
+
+  useEffect(() => {
+      const stored = getAppConfig();
+      console.log("TradeDialog.useEffect.stored :", stored);
+      if (stored) {
+        setCurrentConfig(stored);
+        setConfigReady(true);
+      }else{
+        setConfigReady(false);
+      }
+  }, []);
 
   useEffect(() => {
     if (player) {
@@ -41,20 +54,19 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
 
   // ✅ Auto-set expiry date on mount
   useEffect(() => {
-  if (!expiryDate) {
-
-    const newExpiry = new Date();
-    if ( appConfig?.league_settings?.rapid_order ){
-      //newExpiry.setDate(newExpiry.getDate() + durationMs);
-      newExpiry.setTime(newExpiry.getTime() + parseDuration(appConfig?.league_settings.rapid_order_on_market));
-    }else {
-      const [hours, minutes, seconds] = appConfig?.league_settings?.order_expiry_time.split(':').map(Number);
-      newExpiry.setHours(hours || 0, minutes || 0, seconds || 0, 0);
-      newExpiry.setTime(newExpiry.getTime() + parseDuration(appConfig?.league_settings?.order_on_market));
-    }
-    setExpiryDate(newExpiry);
-  }
-  }, [expiryDate]);
+    if (!expiryDate && configReady) {
+      const newExpiry = new Date();
+      if ( currentConfig?.league_settings?.rapid_order ){
+        //newExpiry.setDate(newExpiry.getDate() + durationMs);
+        newExpiry.setTime(newExpiry.getTime() + parseDuration(currentConfig?.league_settings.rapid_order_on_market));
+      }else {
+        const [hours, minutes, seconds] = currentConfig?.league_settings?.order_expiry_time.split(':').map(Number);
+        newExpiry.setHours(hours || 0, minutes || 0, seconds || 0, 0);
+        newExpiry.setTime(newExpiry.getTime() + parseDuration(currentConfig?.league_settings?.order_on_market));
+      }
+      setExpiryDate(newExpiry);
+    } 
+  }, [expiryDate, configReady]);
 
   const handleSubmit = async (payload: any) => {
     console.log("handleSubmit.trade.payload :",payload);
