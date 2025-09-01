@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { dataTagErrorSymbol, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserCircle } from 'lucide-react';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
@@ -103,7 +103,7 @@ const HomeScreen = () => {
       throw new Error("Missing JWT token");
     }
 
-    console.log("Refreshing cache..calling fetchHome.")
+    console.log("Refreshing cache..calling fetchHome..currentConfig :",currentConfig)
 
     const params = new URLSearchParams({
       token: apiHeader.token,
@@ -277,6 +277,7 @@ const toggleRapidOrder = async () => {
   const league = data.league_data;
   const team = data.team_data;
   const player_order = currentConfig.game_settings?.player_order.join(', ') || null;
+  console.error('Home pre render data :', data);
   
   return (
     <div className="max-w-full px-4 py-2">
@@ -431,6 +432,15 @@ const toggleRapidOrder = async () => {
                     <th className="p-1 border w-1/4">Points</th>
                   </tr>
                 </thead>
+                {/* debug print in render 
+                <div>
+                  {team.player_list ? (
+                    <pre>{JSON.stringify(player_order, null, 2)}</pre>
+                  ) : (
+                    <div>Roster not available in cache yet.</div>
+                  )}
+                </div>
+                */}
                 <tbody>
                   {[...team.player_list]
                     .filter(

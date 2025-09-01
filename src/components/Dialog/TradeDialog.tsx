@@ -54,18 +54,25 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
 
   // ✅ Auto-set expiry date on mount
   useEffect(() => {
-    if (!expiryDate && configReady) {
-      const newExpiry = new Date();
-      if ( currentConfig?.league_settings?.rapid_order ){
-        //newExpiry.setDate(newExpiry.getDate() + durationMs);
-        newExpiry.setTime(newExpiry.getTime() + parseDuration(currentConfig?.league_settings.rapid_order_on_market));
-      }else {
-        const [hours, minutes, seconds] = currentConfig?.league_settings?.order_expiry_time.split(':').map(Number);
-        newExpiry.setHours(hours || 0, minutes || 0, seconds || 0, 0);
-        newExpiry.setTime(newExpiry.getTime() + parseDuration(currentConfig?.league_settings?.order_on_market));
-      }
-      setExpiryDate(newExpiry);
-    } 
+  if (!expiryDate && configReady) {
+    const newExpiry = new Date();
+    let l_appConfig: any = {};
+    if (Array.isArray(currentConfig) && currentConfig.length > 0) {
+      l_appConfig = currentConfig[0];
+    }
+    else {
+      l_appConfig = currentConfig;
+    }
+    if ( l_appConfig?.league_settings?.rapid_order ){
+      //newExpiry.setDate(newExpiry.getDate() + durationMs);
+      newExpiry.setTime(newExpiry.getTime() + parseDuration(l_appConfig?.league_settings.rapid_order_on_market));
+    }else {
+      const [hours, minutes, seconds] = l_appConfig?.league_settings.order_expiry_time.split(':').map(Number);
+      newExpiry.setHours(hours || 0, minutes || 0, seconds || 0, 0);
+      newExpiry.setTime(newExpiry.getTime() + parseDuration(l_appConfig?.league_settings?.order_on_market));
+    }
+    setExpiryDate(newExpiry);
+  }
   }, [expiryDate, configReady]);
 
   const handleSubmit = async (payload: any) => {

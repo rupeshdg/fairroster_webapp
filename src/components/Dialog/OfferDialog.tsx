@@ -2,8 +2,10 @@ import { useState,useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DatePicker from 'react-datepicker';
 import { getConfig } from '../../Utils/config';
+import { useQueryClient } from '@tanstack/react-query';
 import { getApiBaseURL, getApiHeader, parseDuration } from '../../Utils/helper';
 import { useAppConfig } from '../../context/ConfigProvider';
+import { fetchRoster } from '../../api/fsrApi'
 import 'react-datepicker/dist/react-datepicker.css';
 
 interface OfferDialogProps {
@@ -16,9 +18,11 @@ const OfferDialog: React.FC<OfferDialogProps> = ({ onClose, player }) => {
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
+  const [roster, setRoster] = useState(null);
   const {app_locale, order_type } = getConfig();
   const navigate = useNavigate();
   const appConfig = useAppConfig();
+  const queryClient = useQueryClient();
   
   useEffect(() => {
     if (player) {
@@ -27,21 +31,64 @@ const OfferDialog: React.FC<OfferDialogProps> = ({ onClose, player }) => {
     }
   }, [player]);
 
- // ✅ Auto-set expiry date on mount
-  useEffect(() => {
-    if (!expiryDate) {
-      const newExpiry = new Date();
-      if ( appConfig?.league_settings?.rapid_order ){
-        //newExpiry.setDate(newExpiry.getDate() + durationMs);
-        newExpiry.setTime(newExpiry.getTime() + parseDuration(appConfig?.league_settings.rapid_order_on_market));
-      }else {
-        const [hours, minutes, seconds] = appConfig?.league_settings.order_expiry_time.split(':').map(Number);
-        newExpiry.setHours(hours || 0, minutes || 0, seconds || 0, 0);
-        newExpiry.setTime(newExpiry.getTime() + parseDuration(appConfig?.league_settings?.order_on_market));
+    /**
+   * 1) Load roster (prefer ensureQueryData so cache-or-fetch is one call)
+   */
+    useEffect(() => {
+      let mounted = true;
+  
+      (async () => {
+        try {
+          const data = await queryClient.ensureQueryData({
+            queryKey: ['roster'],
+            queryFn: fetchRoster,   // make sure fetchRoster is stable or inline
+            staleTime: 60_000,
+          });
+          if (mounted) setRoster(data);
+        } catch (error) {
+          console.error('Failed to fetch roster:', error);
+        }
+      })();
+  
+      return () => { mounted = false; };
+    }, [queryClient, fetchRoster]); // include fetchRoster if not stable
+  
+     /**
+   * 2) Compute expiry after roster/appConfig are available
+   */
+    useEffect(() => {
+      if (!roster || !appConfig) return; // wait until both exist
+  
+      const leagueKey = roster?.league_info?.league_key;
+  
+      // Resolve the league config
+      const l_appConfig = Array.isArray(appConfig)
+        ? appConfig.find(cfg => cfg?.league_key === leagueKey) ?? null
+        : appConfig;
+  
+      if (!l_appConfig?.league_settings) return;
+  
+      const ls = l_appConfig?.league_settings;
+      const now = new Date();
+  
+      // rapid order path
+      if (ls.rapid_order) {
+        const dur = ls.rapid_order_on_market ?? '0m';
+        now.setTime(now.getTime() + parseDuration(dur));
+      } else {
+        // base time-of-day
+        const timeStr = ls.order_expiry_time ?? '23:59:59';
+        const [h = 0, m = 0, s = 0] = timeStr.split(':').map(n => Number(n) || 0);
+        now.setHours(h, m, s, 0);
+  
+        // plus on-market duration
+        const dur = ls.order_on_market ?? '0m';
+        now.setTime(now.getTime() + parseDuration(dur));
       }
-      setExpiryDate(newExpiry);
-    }
-  }, [expiryDate]);
+  
+      setExpiryDate(now);
+    }, [roster, appConfig]); // <- only depends on data that drives the calculation
+  
   
   const handleSubmit = async (payload: any) => {
 

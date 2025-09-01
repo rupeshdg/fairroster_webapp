@@ -89,12 +89,19 @@ const Market = () => {
   const fetchMarket = async () => {
     const apiHeader = getApiHeader();
     if (!apiHeader.token) throw new Error("Missing JWT token");
-
+   
+    let l_appConfig: any = {};
+    if (Array.isArray(currentConfig) && currentConfig.length > 0) {
+      l_appConfig = currentConfig[0];
+    }
+    else {
+      l_appConfig = currentConfig;
+    }
     const params = new URLSearchParams({
       token: apiHeader.token,
-      game_name: currentConfig?.game_name.toString(),
-      league_key: currentConfig?.league_key.toString(),
-      season: currentConfig?.season.toString()
+      game_name: l_appConfig?.game_name.toString(),
+      league_key: l_appConfig?.league_key.toString(),
+      season: l_appConfig?.season.toString()
     });
 
     const res = await fetch(`${getApiBaseURL()}/auth/user/otrmarket?token=${params.toString()}`, {
@@ -211,7 +218,7 @@ const Market = () => {
   if (loading || !data) {
     return <div className="p-4 text-center text-gray-500">Loading outright market...</div>;
   }
-  if (data || !data.order_list) {
+  if (data && !data.order_list) {
     return <div className="p-4 text-center text-gray-500">No outright orders found...</div>;
   }
   //console.log("OTRMarket.data :",data);
