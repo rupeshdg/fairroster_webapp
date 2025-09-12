@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
 import { fetchRoster, getPlayerStatsHeader } from '../api/fsrApi';
+import { getApiBaseURL, getApiHeader} from '../Utils/helper';
 import { Player } from '../api/Interfaces';
 import { getConfig } from '../Utils/config'
 import { LeagueConfig } from '../context/AppConfigCache';
@@ -131,6 +132,29 @@ const RosterScreen = () => {
     handleToken();
   }, [location.search, setUser, navigate]);
 
+  const handleRefreshStat = async () => {
+  
+      const apiHeader = getApiHeader();
+      try {
+          const res = await fetch(`${getApiBaseURL()}/auth/user/refreshstat?token=${apiHeader.token}`, {
+            
+          method: 'GET',
+          headers: apiHeader.header,
+        });
+    
+        if (!res.ok) throw new Error(`SynStat request failed: ${res.status}`);
+        const result = await res.json();
+
+        //Invalidate/delete cache
+        queryClient.removeQueries({ queryKey: ['roster'] });    //clear roster cache of earlier league
+
+        navigate('/roster'); // ✅ Navigate to market page
+  
+      } catch (err) {
+        console.error('Error SynStat ', err);
+        alert('SynStat Failed . Please try again.');
+      }
+    };
 /*
   useEffect(() => {
     const savedRoster = localStorage.getItem('app_roster');
@@ -203,8 +227,17 @@ const RosterScreen = () => {
     <div className="flex flex-col min-h-screen bg-white px-0">
       {/* Header */}      
       <div className="text-center p-2">
-        <h1 className="text-xl font-semibold text-blue-600">{team.team_name}</h1>
-        <h1 className="text-xl font-semibold text-blue-600">Roster</h1>
+          <div className="flex justify-center items-center gap-4">
+            <h1 className="text-xl font-semibold text-blue-600">
+              {team.team_name} Roster
+            </h1>
+            <button
+              onClick={handleRefreshStat}
+              className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-3 py-1 rounded"
+            >
+              Refresh Stats
+            </button>
+          </div>
           <div className={`mt-2 mb-2 grid grid-cols-3 gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}>
             <div>
               <div className="font-bold text-gray-600">League</div>
