@@ -4,11 +4,13 @@ interface GameSettings {
   player_order: string[];
   player_stats: [PlayerStats]
 }
+
 interface LeagueSettings {
   rapid_order: boolean;
   order_expiry_time: string;
   order_on_market: string;
   rapid_order_on_market: string;
+  player_limit: number;
 }
 
 export interface LeagueConfig {

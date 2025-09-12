@@ -1,6 +1,7 @@
 {
     "env": "devlopment",
     "app_locale": "en-US",
+    "player_limit": 15,
     "order_type" :{
         "player_vs_cash": "pvc",
         "player_vs_player": "pvp",

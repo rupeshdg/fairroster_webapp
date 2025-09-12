@@ -404,7 +404,7 @@ const BidListScreen = () => {
           )
           :( 
           <div>
-              <div className="font-bold text-xl text-blue-600 text-center">{orderInfo.player_name}</div>
+              <div className="font-bold text-xl text-blue-600 text-center">{order.player_name}</div>
           </div>
           )}
           {orderInfo && (
