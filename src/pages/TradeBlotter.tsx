@@ -349,7 +349,7 @@ const TradeBlotterScreen = () => {
                                 <thead className="bg-yellow-100 text-left">
                                   <tr>
                                     <th className="p-1 w-1/4">Team</th>
-                                    <th className="p-1 w-1/4">Bid Price</th>
+                                    <th className="p-1 w-1/4">{trade.order_type.toUpperCase()==='PVP'?'Player':'Bid Price'}</th>
                                     <th className="p-1 w-1/4">Status</th>
                                     <th className="p-1 w-1/4">Bid Time</th>
                                   </tr>
@@ -360,6 +360,7 @@ const TradeBlotterScreen = () => {
                                     style={bid.bid_status === bo_status.accepted ? { backgroundColor: app_colors.winning_bid } : {}}
                                     >
                                       <td className="p-1">{bid.bidder_team}</td>
+                                      {/*For PVP, display player name instead of bid priceq */}
                                       <td className="p-1">{bid.bid_price}</td>                                      
                                       <td className="p-1">{bid.bid_status}</td>
                                       <td className="p-1">

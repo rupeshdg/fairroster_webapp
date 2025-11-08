@@ -1,49 +1,46 @@
-import { useState,useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import DatePicker from 'react-datepicker';
 import { useQueryClient } from '@tanstack/react-query';
-import { getConfig } from '../../Utils/config'
-import { fetchRoster } from '../../api/fsrApi'
+import { getConfig } from '../../Utils/config';
+import { fetchRoster } from '../../api/fsrApi';
 import { getApiBaseURL, getApiHeader, parseDuration } from '../../Utils/helper';
 import { useAppConfig } from '../../context/ConfigProvider';
-
 import 'react-datepicker/dist/react-datepicker.css';
 
 interface BidDialogProps {
   onClose: () => void;
-  order: any; // You can define a proper Player type/interface here
-  onBidSubmit?: () => void;  // ? to make optional
+  order: any;
+  onBidSubmit?: () => void;
   existingBid?: any;
 }
 
-const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , existingBid }) => {
-
+const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, existingBid }) => {
   const [bidPrice, setBidPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
   const { order_type, app_locale, market_type, player_limit } = getConfig();
-  const [roster, setRoster] = useState(null);
+  const [roster, setRoster] = useState<any>(null);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
-  const [dropPlayerIds, setDropPlayerIds] = useState<string[]>([]); 
+  const [dropPlayerIds, setDropPlayerIds] = useState<string[]>([]);
   const [dpDropdownOpen, setDPDropdownOpen] = useState(false);
-  
+
+  const [rosterFull, setRosterFull] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const appConfig = useAppConfig();
-  
-  
+
   useEffect(() => {
     if (order) {
-      //console.log('Order info received in dialog:', order);
       // optionally pre-fill form values using order info
     }
   }, [order]);
 
-  /**
- * 1) Load roster (prefer ensureQueryData so cache-or-fetch is one call)
- */
+  // Fetch roster
   useEffect(() => {
     let mounted = true;
 
@@ -51,7 +48,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
       try {
         const data = await queryClient.ensureQueryData({
           queryKey: ['roster'],
-          queryFn: fetchRoster,   // make sure fetchRoster is stable or inline
+          queryFn: fetchRoster,
           staleTime: 60_000,
         });
         if (mounted) setRoster(data);
@@ -60,20 +57,19 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
       }
     })();
 
-    return () => { mounted = false; };
-  }, [queryClient, fetchRoster]); // include fetchRoster if not stable
+    return () => {
+      mounted = false;
+    };
+  }, [queryClient, fetchRoster]);
 
-   /**
- * 2) Compute expiry after roster/appConfig are available
- */
+  // Compute expiry after roster/appConfig
   useEffect(() => {
-    if (!roster || !appConfig) return; // wait until both exist
+    if (!roster || !appConfig) return;
 
     const leagueKey = roster?.league_info?.league_key;
 
-    // Resolve the league config
     const l_appConfig = Array.isArray(appConfig)
-      ? appConfig.find(cfg => cfg?.league_key === leagueKey) ?? null
+      ? appConfig.find((cfg) => cfg?.league_key === leagueKey) ?? null
       : appConfig;
 
     if (!l_appConfig?.league_settings) return;
@@ -81,55 +77,53 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
     const ls = l_appConfig?.league_settings;
     const now = new Date();
 
-    // rapid order path
     if (ls.rapid_order) {
       const dur = ls.rapid_order_on_market ?? '0m';
       now.setTime(now.getTime() + parseDuration(dur));
     } else {
-      // base time-of-day
       const timeStr = ls.order_expiry_time ?? '23:59:59';
-      const [h = 0, m = 0, s = 0] = timeStr.split(':').map(n => Number(n) || 0);
+      const [h = 0, m = 0, s = 0] = timeStr.split(':').map((n) => Number(n) || 0);
       now.setHours(h, m, s, 0);
-
-      // plus on-market duration
       const dur = ls.order_on_market ?? '0m';
       now.setTime(now.getTime() + parseDuration(dur));
     }
 
     setExpiryDate(now);
-  }, [roster, appConfig]); // <- only depends on data that drives the calculation
+  }, [roster, appConfig]);
 
+  // Pre-fill bid price if editing
   useEffect(() => {
     if (existingBid) {
       setBidPrice(existingBid.bid_price.toString());
     }
   }, [existingBid]);
 
+  // ✅ Detect if roster is full
+  useEffect(() => {
+    if (!Array.isArray(roster?.player_list)) return;
+    const limit = appConfig?.league_settings?.player_limit || player_limit;
+    setRosterFull(roster.player_list.length >= limit);
+  }, [roster, appConfig, player_limit]);
+
   const handleSubmit = async (payload: any) => {
-    console.log("handleSubmit.trade.payload :",payload);
-   
+    console.log('handleSubmit.trade.payload :', payload);
+
     const apiHeader = getApiHeader();
     try {
-        const res = await fetch(`${getApiBaseURL()}/auth/user/postbid?token=${apiHeader.token}`, {
-          
+      const res = await fetch(`${getApiBaseURL()}/auth/user/postbid?token=${apiHeader.token}`, {
         method: 'POST',
         headers: apiHeader.header,
         body: JSON.stringify(payload),
       });
-  
+
       if (!res.ok) {
         throw new Error(`Trade request failed: ${res.status}`);
       }
       const result = await res.json();
       console.log('Trade submitted:', result);
-      
-      //Trigger refetch on bidlist
-      if (onBidSubmit) {
-        onBidSubmit(); // ✅ Safe call
-      }
-      onClose(); // Close dialog/modal if needed
-      //navigate('/roster'); // ✅ Navigate to roster page
 
+      if (onBidSubmit) onBidSubmit();
+      onClose();
     } catch (err) {
       console.error('Error submitting trade:', err);
       alert('Failed to submit trade offer. Please try again.');
@@ -151,12 +145,14 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
 
         <h2 className="text-lg font-semibold mb-6 text-center">Trade Offer</h2>
 
+        {/* ======== CASH TRADE ======== */}
         {order.market_type === market_type.cash ? (
           <div className="space-y-6">
+            {/* Price section */}
             <div
               className={`mt-4 mb-2 grid ${
                 order.order_type !== order_type.outright ? 'grid-cols-4' : 'grid-cols-3'
-              } gap-y-1 text-xs xs:text-xs text-gray-700 text-center`}
+              } gap-y-1 text-xs text-gray-700 text-center`}
             >
               <div>
                 <div className="font-bold text-gray-600">Ask Price</div>
@@ -170,7 +166,9 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
               )}
               <div>
                 <div className="font-bold text-gray-600">Best Bid</div>
-                <div className="text-gray-600">{order?.best_bid ? `$${order.best_bid}` : '--'}</div>
+                <div className="text-gray-600">
+                  {order?.best_bid ? `$${order.best_bid}` : '--'}
+                </div>
               </div>
               <div>
                 <div className="font-bold text-gray-600">Expires</div>
@@ -183,9 +181,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                           const [month, day, year] = datePart.split('-');
                           const isoString = `${year}-${month}-${day}T${timePart}`;
                           const parsedDate = new Date(isoString);
-
                           if (isNaN(parsedDate.getTime())) return 'Invalid Date';
-
                           return parsedDate
                             .toLocaleString(app_locale, {
                               month: '2-digit',
@@ -196,7 +192,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                             })
                             .replace(',', '-')
                             .replace(' ', '');
-                        } catch (err) {
+                        } catch {
                           return 'Invalid Date';
                         }
                       })()
@@ -205,6 +201,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
               </div>
             </div>
 
+            {/* Bid price */}
             <div>
               <label htmlFor="bidPrice" className="block px-4 mb-4 text-left font-medium w-full">
                 Bid Price
@@ -223,121 +220,140 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
               </div>
             </div>
           </div>
-          ) : 
-          (
+        ) : (
+          /* ======== PLAYER TRADE ======== */
           <div>
-            <div>
-              <div>
-                <label htmlFor="trading_player" className="block mb-1 text-left text-gray-700 font-medium w-full">
-                  Select your Player to bid 
-                </label>              
-              </div>
-              {/* debug print in render
-              <div>
-                {roster ? (
-                  <pre>{JSON.stringify(roster, null, 2)}</pre>
-                ) : (
-                  <div>Roster not available in cache yet.</div>
-                )}
-              </div>
-              */}
-                {Array.isArray(player_list) && player_list.length > 0 && (
-                  <div className="mt-2">
-                    {/* ✅ Display selected player names */}
-                    {selectedPlayerIds.length > 0 && (
-                      <div className="mb-2 text-sm text-blue-700 font-medium">
-                        Selected Players :{" "}
-                        {player_list
-                          .filter((p) => selectedPlayerIds.includes(p.player_id))
-                          .map((p) => `${p.name} (${p.primary_position})`)
-                          .join(", ")}
-                      </div>
-                    )}
+            <label
+              htmlFor="trading_player"
+              className="block mb-1 text-left text-gray-700 font-medium w-full"
+            >
+              Select your Player to bid
+            </label>
 
-                    <div className="relative">
-                      {/* Dropdown button */}
-                      <button
-                        type="button"
-                        className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
-                        onClick={() => setDropdownOpen((prev) => !prev)}
-                      >
-                        <span>
-                          {selectedPlayerIds.length > 0
-                            ? `${selectedPlayerIds.length} player(s) selected`
-                            : 'Select players'}
-                        </span>
-                        {dropdownOpen ? (
-                          <ChevronUp className="w-4 h-4 text-gray-600" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-gray-600" />
-                        )}
-                      </button>
-
-                      {/* Dropdown menu */}
-                      {dropdownOpen && (
-                        <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                          {player_list.map((p) => {
-                            const isChecked = selectedPlayerIds.includes(p.player_id);
-                            return (
-                              <label
-                                key={p.player_id}
-                                className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
-                              >
-                                <input
-                                  type="checkbox"
-                                  className="form-checkbox text-blue-600 mr-2"
-                                  checked={isChecked}
-                                  onChange={() => {
-                                    setSelectedPlayerIds((prev) =>
-                                      isChecked
-                                        ? prev.filter((id) => id !== p.player_id)
-                                        : [...prev, p.player_id]
-                                    );
-                                  }}
-                                />
-                                <span className="text-sm text-gray-800">
-                                  {p.name} ({p.primary_position})
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
+            {Array.isArray(player_list) && player_list.length > 0 && (
+              <div className="mt-2">
+                {selectedPlayerIds.length > 0 && (
+                  <div className="mb-2 text-sm text-blue-700 font-medium">
+                    Selected Players:{' '}
+                    {player_list
+                      .filter((p) => selectedPlayerIds.includes(p.player_id))
+                      .map((p) => `${p.name} (${p.primary_position})`)
+                      .join(', ')}
                   </div>
                 )}
-                </div>                
-            </div>
-          )
-        }
-     
-        {Array.isArray(player_list) && 
-          (player_list.length >= (appConfig?.league_settings?.player_limit) ? 
-                                    (appConfig?.league_settings?.player_limit) : player_limit ) 
-            && (
-            <div>
-            <div>
-              <label htmlFor="trading_player" className="block mt-8 mb-1 text-left text-red-700 font-medium w-full">
-                Roster is full. A player must be dropped on accept.
-              </label>  
-              <label htmlFor="trading_player" className="block mt-0 mb-1 text-left text-gray-700 font-medium w-full">
-                Select your Player to drop.
-              </label>              
-            </div>
-        
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
+                    onClick={() => setDropdownOpen((prev) => !prev)}
+                  >
+                    <span>
+                      {selectedPlayerIds.length > 0
+                        ? `${selectedPlayerIds.length} player(s) selected`
+                        : 'Select players'}
+                    </span>
+                    {dropdownOpen ? (
+                      <ChevronUp className="w-4 h-4 text-gray-600" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-gray-600" />
+                    )}
+                  </button>
+
+                  {dropdownOpen && (
+                    <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
+                      {player_list.map((p) => {
+                        const isChecked = selectedPlayerIds.includes(p.player_id);
+                        return (
+                          <label
+                            key={p.player_id}
+                            className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              className="form-checkbox text-blue-600 mr-2"
+                              checked={isChecked}
+                              onChange={() => {
+                                setSelectedPlayerIds((prev) =>
+                                  isChecked
+                                    ? prev.filter((id) => id !== p.player_id)
+                                    : [...prev, p.player_id]
+                                );
+                              }}
+                            />
+                            <span className="text-sm text-gray-800">
+                              {p.name} ({p.primary_position})
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ======== DROP PLAYER SECTION (if roster full) ======== */}
+        {/*
+          (() => {
+              console.log("order.order_type : [", order.order_type.trim() ,"]");
+              console.log("order_type.pvp : [", order_type.player_vs_player ,"]");
+              console.log("player_list : ", Array.isArray(player_list));
+              console.log("selectedPlayerIds : ", Array.isArray(selectedPlayerIds));
+              console.log("selectedPlayerIds.length : ", selectedPlayerIds.length);
+              console.log("playeorder.player_list.lengthr_list : ", (order?.player_list||0));
+              console.log("Condition-1 : ", (order.order_type?.toLowerCase() === order_type.pvp?.toLowerCase()));
+              console.log("Condition : ", (
+                                            order.order_type?.toLowerCase() === order_type.player_vs_player?.toLowerCase()
+                                              ? (
+                                                  Array.isArray(player_list) &&
+                                                  Array.isArray(selectedPlayerIds) &&
+                                                  selectedPlayerIds.length > (order?.player_list.length||0)
+                                                )
+                                              : true
+                                          )
+                                          );                                                    
+              return null;
+            })()
+          */}
+
+        { rosterFull && (order?.player_list?true:false) && 
+                        (
+                          order.order_type?.toLowerCase() === order_type.player_vs_player?.toLowerCase()
+                            ? (
+                                Array.isArray(player_list) &&
+                                Array.isArray(selectedPlayerIds) &&
+                                selectedPlayerIds.length > (order?.player_list.length||0)
+                              )
+                            : true
+                        ) && (
+          <div>
+            <label
+              htmlFor="drop_player"
+              className="block mt-8 mb-1 text-left text-red-700 font-medium w-full"
+            >
+              Roster is full. A player must be dropped on accept.
+            </label>
+            <label
+              htmlFor="drop_player"
+              className="block mt-0 mb-1 text-left text-gray-700 font-medium w-full"
+            >
+              Select your Player to drop.
+            </label>
+
             <div className="mt-2">
-              {/* ✅ Display selected player names */}
               {dropPlayerIds.length > 0 && (
                 <div className="mb-2 text-sm text-blue-700 font-medium">
-                    Players to drop :{" "}
+                  Players to drop:{' '}
                   {player_list
-                    .filter((p) => dropPlayerIds.includes(p.player_id))
+                    ?.filter((p) => dropPlayerIds.includes(p.player_id))
                     .map((p) => `${p.name} (${p.primary_position})`)
-                    .join(", ")}
+                    .join(', ')}
                 </div>
               )}
               <div className="relative">
-                {/* Dropdown button */}
                 <button
                   type="button"
                   className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
@@ -355,18 +371,18 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                   )}
                 </button>
 
-                {/* Dropdown menu */}
                 {dpDropdownOpen && (
                   <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                    {player_list.map((p) => {
+                    {player_list?.map((p) => {
                       const isSelected = selectedPlayerIds.includes(p.player_id);
                       const isChecked = dropPlayerIds.includes(p.player_id);
-
                       return (
                         <label
                           key={p.player_id}
                           className={`flex items-center px-3 py-2 ${
-                                    isSelected ? 'cursor-not-allowed text-gray-400' : 'hover:bg-gray-100 cursor-pointer'
+                            isSelected
+                              ? 'cursor-not-allowed text-gray-400'
+                              : 'hover:bg-gray-100 cursor-pointer'
                           }`}
                         >
                           <input
@@ -375,7 +391,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                             checked={isChecked}
                             disabled={isSelected}
                             onChange={() => {
-                              if (isSelected) return; // don't allow toggle if disabled
+                              if (isSelected) return;
                               setDropPlayerIds((prev) =>
                                 isChecked
                                   ? prev.filter((id) => id !== p.player_id)
@@ -388,24 +404,43 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
                           </span>
                         </label>
                       );
-                  })}
+                    })}
                   </div>
                 )}
+              </div>
             </div>
           </div>
-        </div>
         )}
 
+        {/* ======== VALIDATION MESSAGE ======== */}
+        {validationError && (
+          <div className="mt-4 text-center text-sm text-red-600 font-medium">
+            {validationError}
+          </div>
+        )}
 
+        {/* ======== SUBMIT ======== */}
         {new Date() > new Date(order.order_expiry) ? (
-              <div className="px-4 mt-8 text-center text-sm text-red-600 font-medium">
-                Offer expired. Not accepting bids
-              </div>
-        )
-        :(
+          <div className="px-4 mt-8 text-center text-sm text-red-600 font-medium">
+            Offer expired. Not accepting bids
+          </div>
+        ) : (
           <div className="flex justify-center mt-6">
             <button
               onClick={() => {
+                setValidationError(null);
+
+                // ✅ Validation
+                if (rosterFull) {
+                  if (
+                    dropPlayerIds.length === 0 ||
+                    dropPlayerIds.length < selectedPlayerIds.length
+                  ) {
+                    setValidationError('Must select equal number of players to drop.');
+                    return;
+                  }
+                }
+
                 const payload = {
                   league_key: roster?.league_info?.league_key,
                   order_id: order.order_id,
@@ -428,7 +463,6 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order , onBidSubmit , ex
       </div>
     </div>
   );
-
 };
 
 export default BidDialog;

@@ -576,7 +576,11 @@ const BidListScreen = () => {
                               console.log("order.market_type : ", orderInfo.market_type);
                               return null;
                             })()*/}
-                            {(orderInfo.market_type === market_type.player && orderInfo.is_expired )  &&
+                            {/*
+                            (orderInfo.market_type === market_type.player && orderInfo.is_expired*
+                            Allow to accept bid at any time.
+                            */}
+                            {(orderInfo.market_type === market_type.player )  &&
                             (<CheckCircle
                               size={16}
                               className={`${

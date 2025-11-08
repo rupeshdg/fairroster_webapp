@@ -9,9 +9,10 @@ import 'react-datepicker/dist/react-datepicker.css';
 interface OfferPlayerDialogProps {
   onClose: () => void;
   order: any; // You can define a proper Player type/interface here
+  onBidSubmit?: () => void;  // ? to make optional
 }
 
-const OfferPlayerDialog: React.FC<OfferPlayerDialogProps> = ({ onClose, order }) => {
+const OfferPlayerDialog: React.FC<OfferPlayerDialogProps> = ({ onClose, order, onBidSubmit }) => {
   const [bidPrice, setBidPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
   const { order_type, app_locale } = getConfig();
@@ -65,8 +66,12 @@ const OfferPlayerDialog: React.FC<OfferPlayerDialogProps> = ({ onClose, order })
       const result = await res.json();
       console.log('Trade submitted:', result);
   
+      //Trigger refetch on bidlist
+      if (onBidSubmit) {
+        onBidSubmit(); // ✅ Safe call
+      }
       onClose(); // Close dialog/modal if needed
-      navigate('/market'); // ✅ Navigate to market page
+      //navigate('/market'); // ✅ Navigate to market page
 
     } catch (err) {
       console.error('Error submitting trade:', err);
