@@ -361,7 +361,7 @@ const TradeBlotterScreen = () => {
                                     >
                                       <td className="p-1">{bid.bidder_team}</td>
                                       {/*For PVP, display player name instead of bid priceq */}
-                                      <td className="p-1">{bid.bid_price}</td>                                      
+                                      <td className="p-1">{trade.order_type.toUpperCase()==='PVP'?bid.player_name:bid.bid_price}</td>                                      
                                       <td className="p-1">{bid.bid_status}</td>
                                       <td className="p-1">
                                         {(() => {
