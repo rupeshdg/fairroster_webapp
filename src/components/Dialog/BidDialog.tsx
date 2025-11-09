@@ -49,7 +49,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
         const data = await queryClient.ensureQueryData({
           queryKey: ['roster'],
           queryFn: fetchRoster,
-          staleTime: 60_000,
+          staleTime: Infinity, // 👈 always use cache
         });
         if (mounted) setRoster(data);
       } catch (error) {
@@ -102,6 +102,10 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
   useEffect(() => {
     if (!Array.isArray(roster?.player_list)) return;
     const limit = appConfig?.league_settings?.player_limit || player_limit;
+    
+    console.log("roster limit :",limit);
+    console.log("roster player length :",roster.player_list.length);
+    
     setRosterFull(roster.player_list.length >= limit);
   }, [roster, appConfig, player_limit]);
 
@@ -296,39 +300,38 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
         )}
 
         {/* ======== DROP PLAYER SECTION (if roster full) ======== */}
-        {/*
+        {
           (() => {
+            
+              console.log("rosterFull : [", rosterFull ,"]");  
               console.log("order.order_type : [", order.order_type.trim() ,"]");
               console.log("order_type.pvp : [", order_type.player_vs_player ,"]");
               console.log("player_list : ", Array.isArray(player_list));
               console.log("selectedPlayerIds : ", Array.isArray(selectedPlayerIds));
               console.log("selectedPlayerIds.length : ", selectedPlayerIds.length);
-              console.log("playeorder.player_list.lengthr_list : ", (order?.player_list||0));
+              console.log("playeorder.player_list.length_list : ", (order?.player_list||0));
               console.log("Condition-1 : ", (order.order_type?.toLowerCase() === order_type.pvp?.toLowerCase()));
-              console.log("Condition : ", (
-                                            order.order_type?.toLowerCase() === order_type.player_vs_player?.toLowerCase()
-                                              ? (
-                                                  Array.isArray(player_list) &&
-                                                  Array.isArray(selectedPlayerIds) &&
-                                                  selectedPlayerIds.length > (order?.player_list.length||0)
-                                                )
-                                              : true
-                                          )
-                                          );                                                    
+              console.log("Condition : ", (order?.player_list ? true :(
+                                              Array.isArray(player_list) &&
+                                              Array.isArray(selectedPlayerIds) &&
+                                              selectedPlayerIds.length > (order?.player_list.length||0)
+                                            )
+                                      ));                                                    
               return null;
             })()
-          */}
+          }
 
-        { rosterFull && (order?.player_list?true:false) && 
-                        (
-                          order.order_type?.toLowerCase() === order_type.player_vs_player?.toLowerCase()
-                            ? (
-                                Array.isArray(player_list) &&
+          { ( (rosterFull && (order?.player_list ? true :(
+                                Array.isArray(order?.player_list) &&
                                 Array.isArray(selectedPlayerIds) &&
-                                selectedPlayerIds.length > (order?.player_list.length||0)
-                              )
-                            : true
-                        ) && (
+                                selectedPlayerIds.length > (order?.player_list.length||0)                                  
+                              ))
+                ) || 
+                (Array.isArray(player_list) ? ((player_list.length + (order?.player_list.length||0)) > 
+                                              (appConfig?.league_settings?.player_limit || player_limit))
+                                            : false )
+              ) 
+              && (
           <div>
             <label
               htmlFor="drop_player"

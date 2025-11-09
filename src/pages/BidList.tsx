@@ -4,9 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../authContext';
 import { jwtDecode } from 'jwt-decode';
+import { fetchRoster } from '../api/fsrApi';
 import { Edit, Trash2, CheckCircle } from 'lucide-react';
 import { getApiHeader,getApiBaseURL } from '../Utils/helper';
 import { getConfig } from '../Utils/config'
+import { useAppConfig } from '../context/ConfigProvider';
 import BidDialog from '../components/Dialog/BidDialog'
 
 interface BidInfo {
@@ -59,22 +61,30 @@ const BidListScreen = () => {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
+  const appConfig = useAppConfig();
   const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
 
-  const {  app_locale, order_type, market_type } = getConfig();
+  const {  app_locale, order_type, market_type, player_limit } = getConfig();
 
   const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
   const token = localStorage.getItem('app_jwt');
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   //receive s state
   const order = location.state?.order;
+  const [roster, setRoster] = useState<any>(null);
 
   const [showTradeModal, setShowTradeModal] = useState(false);
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
   const [editBid, setEditBid] = useState<BidInfo | null>(null);
-   const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
+  const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
   
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showDropDialog, setShowDropDialog] = useState(false);
+  const [dropPlayerIds, setDropPlayerIds] = useState<string[]>([]);
+  const [showDropPlayers , setShowDropPlayers] = useState(false);
+  const [selectedBid, setSelectedBid] = useState<BidInfo | null>(null);
+    
   
   const fetchBids = async () => {
     const apiHeader = getApiHeader();
@@ -173,6 +183,28 @@ const BidListScreen = () => {
     handleToken();
   }, [location.search, setUser, navigate]);
 
+  // Fetch roster
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      try {
+        const data = await queryClient.ensureQueryData({
+          queryKey: ['roster'],
+          queryFn: fetchRoster,
+          staleTime: Infinity, // 👈 always use cache
+        });
+        if (mounted) setRoster(data);
+      } catch (error) {
+        console.error('Failed to fetch roster:', error);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, [queryClient, fetchRoster]);
+  
   const handleCandelOrder = async (order) => {
 
     const apiHeader = getApiHeader();
@@ -236,7 +268,7 @@ const BidListScreen = () => {
 
   const handleAcceptBid = async ( payload: any) => {
     console.log("handleAcceptBid.repo.payload :",payload);
-
+  
     const apiHeader = getApiHeader();
     try {
         const res = await fetch(`${getApiBaseURL()}/auth/user/postacceptbid?token=${apiHeader.token}`, {
@@ -257,6 +289,7 @@ const BidListScreen = () => {
       console.error('Error accepting bid:', err);
       alert('Failed to cancel bid. Please try again.');
     }
+  
   };
   
 
@@ -580,25 +613,158 @@ const BidListScreen = () => {
                             (orderInfo.market_type === market_type.player && orderInfo.is_expired*
                             Allow to accept bid at any time.
                             */}
-                            {(orderInfo.market_type === market_type.player )  &&
-                            (<CheckCircle
-                              size={16}
-                              className={`${
-                                order.is_on_team 
-                                  ? 'text-blue-600 hover:text-blue-800 cursor-pointer'
-                                  : 'text-gray-400 cursor-not-allowed'
-                              }`}
-                              onClick={() => {
-                                if (!order.is_on_team ) return;
-                                const payload = {
-                                  order_id: orderInfo.order_id,
-                                  order_type: orderInfo.order_type,
-                                  bid_id: bid.bid_id,
-                                  offer_id: orderInfo.offer_id
-                                };
-                                handleAcceptBid(payload);
-                              }}
-                            />)}
+                            {/*
+                              on Accept click
+                              (roster size - player offer + player on bid > limit ) 
+                              show drop player from roster 
+                            */}
+                            
+                            {(orderInfo.market_type === market_type.player) && (
+                              <>
+                                {/* 🧭 Compute these once at render level */}
+                                {(() => {
+                                  const rosterSize = roster?.player_list?.length || 0;
+                                  const offerCount = orderInfo?.player_list?.length || 0;
+                                  const bidCount = bid?.player_list?.length || 0;
+                                  const rosterLimit = appConfig?.league_settings?.player_limit || player_limit;
+
+                                  return (
+                                    <>
+                                      <CheckCircle
+                                        size={16}
+                                        className={`${
+                                          order.is_on_team
+                                            ? 'text-blue-600 hover:text-blue-800 cursor-pointer'
+                                            : 'text-gray-400 cursor-not-allowed'
+                                        }`}
+                                        onClick={() => {
+                                          if (!order.is_on_team) return;
+
+                                            // ✅ HIGHLIGHTED FIX: store clicked bid before opening dialog
+                                            setSelectedBid(bid); 
+
+                                            // ✅ if accepting bid exceeds limit, show modal
+                                            if (rosterSize - offerCount + bidCount > rosterLimit) {
+                                              setShowDropDialog(true);
+                                              return;
+                                            }
+
+                                            // otherwise, proceed normally
+                                            const payload = {
+                                              order_id: orderInfo.order_id,
+                                              order_type: orderInfo.order_type,
+                                              bid_id: bid.bid_id,
+                                              offer_id: orderInfo.offer_id,
+                                            };
+                                            handleAcceptBid(payload);
+                                          }}
+                                      />
+
+                                      {/* ✅ Drop Player Modal */}
+                                      {showDropDialog && selectedBid && (
+                                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                                          <div className="bg-white rounded-lg shadow-lg p-6 w-[90%] max-w-md relative">
+                                            {/* Close Button */}
+                                            <button
+                                              onClick={() => setShowDropDialog(false)}
+                                              className="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-xl"
+                                            >
+                                              &times;
+                                            </button>
+
+                                            <h3 className="text-lg font-semibold text-center mb-3 text-red-700">
+                                              Roster Limit will be Exceeded
+                                            </h3>
+
+                                            {/* Dynamic message using your moved variables */}
+                                            <p className="text-sm text-gray-700 text-center mb-4">
+                                              Accepting this bid would exceed your roster limit.
+                                              Please select{' '}
+                                              <span className="font-semibold text-red-600">
+                                                {rosterSize - offerCount + bidCount - rosterLimit}
+                                              </span>{' '}
+                                              player(s) to drop before continuing.
+                                            </p>
+
+                                            {/* Dropdown */}
+                                            <div className="relative">
+                                              <button
+                                                type="button"
+                                                className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
+                                                onClick={() => setDropdownOpen((prev) => !prev)}
+                                              >
+                                                <span>
+                                                  {dropPlayerIds.length > 0
+                                                    ? `${dropPlayerIds.length} player(s) selected`
+                                                    : 'Select players to drop'}
+                                                </span>
+                                                {dropdownOpen ? (
+                                                  <ChevronUp className="w-4 h-4 text-gray-600" />
+                                                ) : (
+                                                  <ChevronDown className="w-4 h-4 text-gray-600" />
+                                                )}
+                                              </button>
+
+                                              {dropdownOpen && (
+                                                <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
+                                                  {roster?.player_list?.map((p) => (
+                                                    <label
+                                                      key={p.player_id}
+                                                      className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                                                    >
+                                                      <input
+                                                        type="checkbox"
+                                                        className="form-checkbox text-blue-600 mr-2"
+                                                        checked={dropPlayerIds.includes(p.player_id)}
+                                                        onChange={() => {
+                                                          setDropPlayerIds((prev) =>
+                                                            prev.includes(p.player_id)
+                                                              ? prev.filter((id) => id !== p.player_id)
+                                                              : [...prev, p.player_id]
+                                                          );
+                                                        }}
+                                                      />
+                                                      <span className="text-sm text-gray-800">
+                                                        {p.name} ({p.primary_position})
+                                                      </span>
+                                                    </label>
+                                                  ))}
+                                                </div>
+                                              )}
+                                            </div>
+
+                                            {/* Submit Button */}
+                                            <div className="flex justify-center mt-5">
+                                              <button
+                                                className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+                                                onClick={() => {
+                                                  if (dropPlayerIds.length === 0) {
+                                                    alert('Please select player(s) to drop.');
+                                                    return;
+                                                  }
+
+                                                  const payload = {
+                                                    order_id: orderInfo.order_id,
+                                                    order_type: orderInfo.order_type,
+                                                    bid_id: selectedBid.bid_id,
+                                                    offer_id: orderInfo.offer_id,
+                                                    drop_player_list: dropPlayerIds,
+                                                  };
+                                                  setShowDropDialog(false);
+                                                  handleAcceptBid(payload);
+                                                }}
+                                              >
+                                                Submit
+                                              </button>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </>
+                                  );
+                                })()}
+                              </>
+                            )}
                           </div>
                         </td>
 

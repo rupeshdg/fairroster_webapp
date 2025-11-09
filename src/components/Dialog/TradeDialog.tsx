@@ -179,42 +179,46 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
                 <label htmlFor="trading_player" className="block mb-1 text-left font-medium w-full">
                   Trading Player : {player.name} ({player.primary_position})
                 </label>
-                
               </div>
               {/* Multi-select player dropdown */}
-                {Array.isArray(player_list) && player_list.length > 0 && (
-                  <div className="mt-6">
-                    <label className="block mb-1 text-left font-medium text-gray-700">
-                      Add Players to Offer (Optional)
-                    </label>
+              {Array.isArray(player_list) && player_list.length > 0 && (
+                <div className="mt-6">
+                  <label className="block mb-1 text-left font-medium text-gray-700">
+                    Add Players to Offer (Optional)
+                  </label>
 
-                    <div className="relative">
-                      {/* Dropdown button */}
-                      <button
-                        type="button"
-                        className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
-                        onClick={() => setDropdownOpen((prev) => !prev)}
-                      >
-                        <span>
-                          {selectedPlayerIds.length > 0
-                            ? `${selectedPlayerIds.length} player(s) selected`
-                            : 'Select players'}
-                        </span>
-                        {dropdownOpen ? (
-                          <ChevronUp className="w-4 h-4 text-gray-600" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-gray-600" />
-                        )}
-                      </button>
+                  <div className="relative">
+                    {/* Dropdown button */}
+                    <button
+                      type="button"
+                      className="w-full text-left px-4 py-2 border rounded flex justify-between items-center bg-white shadow"
+                      onClick={() => setDropdownOpen((prev) => !prev)}
+                    >
+                      <span>
+                        {selectedPlayerIds.length > 0
+                          ? `${selectedPlayerIds.length} player(s) selected`
+                          : 'Select players'}
+                      </span>
+                      {dropdownOpen ? (
+                        <ChevronUp className="w-4 h-4 text-gray-600" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-gray-600" />
+                      )}
+                    </button>
 
-                      {/* Dropdown menu */}
-                      {dropdownOpen && (
-                        <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                          {player_list.map((p) => (
+                    {/* Dropdown menu */}
+                    {dropdownOpen && (
+                      <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
+                        {player_list.map((p) => {
+                          const isTradingPlayer = p.player_id === player.player_id;
+                          return (
                             <label
                               key={p.player_id}
-                              className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                              className={`flex items-center px-3 py-2 ${
+                                isTradingPlayer ? 'cursor-not-allowed text-gray-400' : 'hover:bg-gray-100 cursor-pointer'
+                              }`}
                               onClick={() => {
+                                if (isTradingPlayer) return; // prevent toggle for trading player
                                 setSelectedPlayerIds((prev) =>
                                   prev.includes(p.player_id)
                                     ? prev.filter((id) => id !== p.player_id)
@@ -225,6 +229,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
                               <input
                                 type="checkbox"
                                 checked={selectedPlayerIds.includes(p.player_id)}
+                                disabled={isTradingPlayer}
                                 onChange={() => {}}
                                 className="form-checkbox text-blue-600 mr-2"
                               />
@@ -232,17 +237,16 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
                                 {p.name} ({p.primary_position})
                               </span>
                             </label>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )
-          }
+                </div>
+              )}
+            </div>  
+          )}
         
-
           {/* Expiry Date Field */}
           <div>
             <label htmlFor="expiryDate" className="block mb-1 text-left font-medium w-full">

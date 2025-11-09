@@ -27,6 +27,7 @@ interface TradeInfo {
   trade_id: number,
   order_id: number,
   order_type: string, 
+  market_type: string,
   orderby_type: string,
   player_team_abbr: string,
   winner_team_abbr: string,
@@ -349,7 +350,7 @@ const TradeBlotterScreen = () => {
                                 <thead className="bg-yellow-100 text-left">
                                   <tr>
                                     <th className="p-1 w-1/4">Team</th>
-                                    <th className="p-1 w-1/4">{trade.order_type.toUpperCase()==='PVP'?'Player':'Bid Price'}</th>
+                                    <th className="p-1 w-1/4">{trade?.market_type.toLowerCase()==='player'?'Player':'Bid Price'}</th>
                                     <th className="p-1 w-1/4">Status</th>
                                     <th className="p-1 w-1/4">Bid Time</th>
                                   </tr>
@@ -361,7 +362,7 @@ const TradeBlotterScreen = () => {
                                     >
                                       <td className="p-1">{bid.bidder_team}</td>
                                       {/*For PVP, display player name instead of bid priceq */}
-                                      <td className="p-1">{trade.order_type.toUpperCase()==='PVP'?bid.player_name:bid.bid_price}</td>                                      
+                                      <td className="p-1">{trade?.market_type.toLowerCase()==='player'?bid.player_name:bid.bid_price}</td>                                      
                                       <td className="p-1">{bid.bid_status}</td>
                                       <td className="p-1">
                                         {(() => {
