@@ -3,10 +3,10 @@ import { jwtDecode } from 'jwt-decode';
 export function getApiBaseURL() {
   //demo env  
   //let sUrl = "https://api.example.com";
-  let sUrl = "https://api.example.com";
+  //let sUrl = "https://api.example.com";
   
   //dev env
-  //let sUrl = "https://api.example.com";
+  let sUrl = "https://api.example.com";
   return sUrl;
 }
 

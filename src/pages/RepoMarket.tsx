@@ -38,10 +38,10 @@ interface OrderInfo {
   order_id: number,
   order_type: string, 
   market_type: string,
-  orderby_type: string,
-  orderby_id: string,
+  inititor_id: string,
   order_status: string,   
   team_abbr: string,
+  inititor_abbr: string,
   player_name: string,
   player_id : number,
   ask_price: number,
@@ -264,8 +264,9 @@ const Market = () => {
         <table className="min-w-full mt-2 table-auto border-collapse text-xs sm:text-sm">
           <thead className="bg-teal-100">
             <tr className="text-left">
-              <th className="p-1 whitespace">Team</th>
+              <th className="p-1 whitespace">Owner</th>
               <th className="p-1 whitespace">Player</th>
+              <th className="p-1 whitespace">Initiator</th>
               <th className="p-1 whitespace">Period</th>              
               <th className="p-1 whitespace">Bid</th>
               <th className="p-1 whitespace">Ask</th>
@@ -319,6 +320,7 @@ const Market = () => {
                       </span>
                     </div>
                   </td>
+                <td className="p-1 break-words">{order.inititor_abbr.toUpperCase()}</td>
                 <td className="p-1">{order.offer_duration!=='0' ? order.offer_duration : '--'}</td>                
                 <td className="p-1">
                     {(order.market_type === market_type.player && order?.bid_player_list) ? (

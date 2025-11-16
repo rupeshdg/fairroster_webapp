@@ -28,7 +28,6 @@ interface TradeInfo {
   order_id: number,
   order_type: string, 
   market_type: string,
-  orderby_type: string,
   player_team_abbr: string,
   winner_team_abbr: string,
   player_name: string,

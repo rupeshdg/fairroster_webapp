@@ -25,7 +25,6 @@ interface LeagueInfo {
 interface OrderInfo {
   order_id: number,
   order_type: string, 
-  orderby_type: string,
   player_team_abbr: string,
   player_name: string,
   player_id : number,

@@ -11,10 +11,6 @@
         "cash": "cash",
         "player": "player"        
     },
-    "orderby_type" :{
-        "owner": "owner",
-        "nonowner": "nonowner"
-    },
     "app_colors" :{
         "is_on_market": "#FFE6CC",
         "my_team": "#FFFF99",
