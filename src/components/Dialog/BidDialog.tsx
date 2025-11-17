@@ -135,6 +135,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
   };
 
   const player_list = roster?.player_list;
+  //console.log('BigDialog.Roster.Player_List :', player_list);
 
   return (
     <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center">
@@ -299,7 +300,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
           </div>
         )}
 
-        {/* ======== DROP PLAYER SECTION (if roster full) ======== */}
+        {/* ======== DROP PLAYER SECTION (if roster full) ======== 
         {
           (() => {
             
@@ -310,27 +311,35 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
               console.log("selectedPlayerIds : ", Array.isArray(selectedPlayerIds));
               console.log("selectedPlayerIds.length : ", selectedPlayerIds.length);
               console.log("playeorder.player_list.length_list : ", (order?.player_list||0));
-              console.log("Condition-1 : ", (order.order_type?.toLowerCase() === order_type.pvp?.toLowerCase()));
-              console.log("Condition : ", (order?.player_list ? true :(
-                                              Array.isArray(player_list) &&
-                                              Array.isArray(selectedPlayerIds) &&
-                                              selectedPlayerIds.length > (order?.player_list.length||0)
-                                            )
-                                      ));                                                    
+              console.log("Condition-1 : ", (order.order_type?.toLowerCase() === order_type.pvp?.toLowerCase())); );                                                    
               return null;
             })()
           }
+        */}
 
-          { ( (rosterFull && (order?.player_list ? true :(
-                                Array.isArray(order?.player_list) &&
-                                Array.isArray(selectedPlayerIds) &&
-                                selectedPlayerIds.length > (order?.player_list.length||0)                                  
-                              ))
-                ) || 
-                (Array.isArray(player_list) ? ((player_list.length + (order?.player_list.length||0)) > 
-                                              (appConfig?.league_settings?.player_limit || player_limit))
-                                            : false )
-              ) 
+          { (
+              (
+                rosterFull &&
+                (
+                  Array.isArray(order?.player_list)
+                    ? (
+                        Array.isArray(selectedPlayerIds) &&
+                        selectedPlayerIds.length > order.player_list.length
+                      )
+                    : true // if order.player_list not an array, treat as valid (true)
+                )
+              )
+              ||
+              (
+                Array.isArray(player_list)
+                  ? (
+                      (player_list.length + ((Array.isArray(order?.player_list) ? order.player_list.length : 0))) >
+                      ((appConfig?.league_settings?.player_limit ?? player_limit) || 0)
+                    )
+                  : false
+              )
+            )
+
               && (
           <div>
             <label

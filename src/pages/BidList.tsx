@@ -30,6 +30,7 @@ interface OrderInfo {
   order_id: number,
   offer_id: number,
   order_type: string, 
+  order_status: string,
   market_type: string,
   player_team_abbr: string,
   player_name: string,
@@ -63,7 +64,7 @@ const BidListScreen = () => {
   const appConfig = useAppConfig();
   const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
 
-  const {  app_locale, order_type, market_type, player_limit } = getConfig();
+  const {  app_locale, order_status, order_type, market_type, player_limit } = getConfig();
 
   const [currentTime, setCurrentTime] = useState(() => new Date().toLocaleTimeString(app_locale, { hour12: false }));
   const token = localStorage.getItem('app_jwt');
@@ -204,7 +205,7 @@ const BidListScreen = () => {
     };
   }, [queryClient, fetchRoster]);
   
-  const handleCandelOrder = async (order) => {
+  const handleCandelOrder = async (order:OrderInfo) => {
 
     const apiHeader = getApiHeader();
     const payload = {
@@ -238,6 +239,44 @@ const BidListScreen = () => {
     } catch (err) {
       console.error('Error cancelling order:', err);
       alert('Failed to cancel order. Please try again.');
+    }
+  }
+
+  const handleOrderAction = async (order:OrderInfo , action:string) => {
+
+    const apiHeader = getApiHeader();
+    const payload = {
+      order_id : order.order_id,
+      player_key : order.player_info.player_key,
+      action_type : action
+    }
+    console.log("Inside handleRejectOrder.payload", payload);
+    try {
+        const res = await fetch(`${getApiBaseURL()}/auth/user/orderaction?token=${apiHeader.token}`, {
+        method: 'POST',
+        headers: apiHeader.header,
+        body: JSON.stringify(payload),
+      });
+  
+      if (!res.ok) {
+        throw new Error(`Trade request failed: ${res.status}`);
+      }
+      const result = await res.json();
+      console.log('Order Rejected :', result);
+      //refetch();
+      if ( order.order_type === order_type.player_vs_cash) {
+        navigate('/repomarket'); // ✅ Navigate to repo market page
+      }
+      if ( order.order_type === order_type.outright) {
+        navigate('/otrmarket'); // ✅ Navigate to repo market page
+      }
+      else {
+        navigate('/home'); // ✅ Navigate to repo market page
+      }
+
+    } catch (err) {
+      console.error('Error Rejecting order:', err);
+      alert('Failed to reject order. Please try again.');
     }
   }
 
@@ -375,11 +414,35 @@ const BidListScreen = () => {
         }      
       }
       else {
+        if ( order.order_status === order_status.pending_ack && order ) {
+            return (
+            <div className="px-4 py-3 bg-white shadow-md">
+              <div className="flex justify-center py-4 font-bold text-xl text-blue-600 text-center">
+                  This is an Unsolicated Offer by {order.team_abbr}
+              </div>
+              <div className="flex justify-center gap-4">
+                <button 
+                  onClick={() => handleOrderAction(order, 'R')}
+                  className="bg-orange-500 text-white px-6 py-2 rounded"
+                >
+                  Reject Offer
+                </button>
+                  <button 
+                    onClick={() => handleOrderAction(order, 'A')}
+                    className="bg-green-500 text-white px-6 py-2 rounded"
+                  >
+                    Acknowledge Offer
+                </button>
+                </div>
+            </div>
+          );
+        }
+        else {
           return (
            <div className="px-4 py-3 bg-white shadow-md">
             <div className="flex justify-center gap-4">
               <button 
-                onClick={() => handleCandelOrder(order)}
+                onClick={() => handleOrderAction(order, 'C')}
                 className="bg-orange-500 text-white px-6 py-2 rounded"
               >
                 Take Player Off Market
@@ -387,7 +450,8 @@ const BidListScreen = () => {
             </div>           
           </div>
           );
-        }            
+        }
+      }            
   }
 
   return (

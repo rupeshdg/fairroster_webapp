@@ -16,8 +16,17 @@
         "my_team": "#FFFF99",
         "winning_bid": "#CCFFCC"
     },
+    "order_status" :{
+        "open": "open",
+        "pending_ack": "pending_ack", 
+        "canceled": "canceled",
+        "closed": "closed", 
+        "rejected": "rejected",
+        "expired" : "expired"
+    },
     "bo_status" :{
         "pending": "pending", 
+        "counter": "counter",
         "canceled": "canceled",
         "accepted": "accepted", 
         "rejected": "rejected",
