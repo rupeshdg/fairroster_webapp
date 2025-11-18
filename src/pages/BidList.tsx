@@ -682,9 +682,10 @@ const BidListScreen = () => {
                               show drop player from roster 
                             */}
                             
-                            {(orderInfo.market_type === market_type.player) && (
+                            {(  orderInfo.market_type === market_type.player && 
+                                order.order_status !== order_status.pending_ack ) && (
                               <>
-                                {/* 🧭 Compute these once at render level */}
+                                {/* Compute these once at render level */}
                                 {(() => {
                                   const rosterSize = roster?.player_list?.length || 0;
                                   const offerCount = orderInfo?.player_list?.length || 0;
@@ -770,7 +771,9 @@ const BidListScreen = () => {
 
                                               {dropdownOpen && (
                                                 <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                                                  {roster?.player_list?.map((p) => (
+                                                  {roster?.player_list
+                                                    ?.filter((p) => !p.is_on_market) // ✅ show only players NOT on market
+                                                    .map((p) => (
                                                     <label
                                                       key={p.player_id}
                                                       className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"

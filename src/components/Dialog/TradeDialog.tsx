@@ -120,7 +120,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
           &times;
         </button>
 
-        <h2 className="text-lg font-semibold mb-6 text-center">Trade Offer</h2>
+        <h2 className="text-lg font-semibold mb-6 text-center">Build Trade Offer</h2>
 
         <div className="space-y-6">
 
@@ -209,7 +209,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({ onClose, player, league_key, 
                     {/* Dropdown menu */}
                     {dropdownOpen && (
                       <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                        {player_list.map((p) => {
+                        {player_list
+                          ?.filter((p) => !p.is_on_market) // ✅ show only players NOT on market
+                          .map((p) => {
                           const isTradingPlayer = p.player_id === player.player_id;
                           return (
                             <label

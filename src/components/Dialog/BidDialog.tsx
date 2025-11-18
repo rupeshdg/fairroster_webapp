@@ -148,7 +148,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
           &times;
         </button>
 
-        <h2 className="text-lg font-semibold mb-6 text-center">Trade Offer</h2>
+        <h2 className="text-lg font-semibold mb-6 text-center">Prepare Bid to send</h2>
 
         {/* ======== CASH TRADE ======== */}
         {order.market_type === market_type.cash ? (
@@ -311,11 +311,34 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
               console.log("selectedPlayerIds : ", Array.isArray(selectedPlayerIds));
               console.log("selectedPlayerIds.length : ", selectedPlayerIds.length);
               console.log("playeorder.player_list.length_list : ", (order?.player_list||0));
-              console.log("Condition-1 : ", (order.order_type?.toLowerCase() === order_type.pvp?.toLowerCase())); );                                                    
-              return null;
-            })()
-          }
-        */}
+              console.log("Condition-order_type : ", (order.order_type?.toLowerCase() === order_type.pvp?.toLowerCase())); 
+              console.log("Condition-1 : ",  (
+                                                rosterFull &&
+                                                (
+                                                  Array.isArray(order?.player_list)
+                                                    ? (
+                                                        Array.isArray(selectedPlayerIds) &&
+                                                        selectedPlayerIds.length > order.player_list.length
+                                                      )
+                                                    : true // if order.player_list not an array, treat as valid (true)
+                                                )
+                                              ));
+              console.log("Condition-2 : ", (
+                                            Array.isArray(player_list)
+                                              ? (
+                                                  (player_list.length + ((Array.isArray(order?.player_list) ? order.player_list.length : 0))
+                                                    - selectedPlayerIds.length   
+                                                  ) 
+                                                  >
+                                                  ((appConfig?.league_settings?.player_limit ?? player_limit) || 0)
+                                                )
+                                              : false
+                                          ));
+                                                                                                  
+                  return null;
+                })()
+              }
+            */}
 
           { (
               (
@@ -333,14 +356,17 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
               (
                 Array.isArray(player_list)
                   ? (
-                      (player_list.length + ((Array.isArray(order?.player_list) ? order.player_list.length : 0))) >
+                      (player_list.length + ((Array.isArray(order?.player_list) ? order.player_list.length : 0))
+                                                    - selectedPlayerIds.length   
+                      ) 
+                      >
                       ((appConfig?.league_settings?.player_limit ?? player_limit) || 0)
                     )
                   : false
               )
             )
 
-              && (
+          && (
           <div>
             <label
               htmlFor="drop_player"
@@ -385,7 +411,9 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
 
                 {dpDropdownOpen && (
                   <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border rounded shadow-lg">
-                    {player_list?.map((p) => {
+                    {player_list
+                      ?.filter((p) => !p.is_on_market) // ✅ show only players NOT on market
+                      .map((p) => {
                       const isSelected = selectedPlayerIds.includes(p.player_id);
                       const isChecked = dropPlayerIds.includes(p.player_id);
                       return (
@@ -445,7 +473,7 @@ const BidDialog: React.FC<BidDialogProps> = ({ onClose, order, onBidSubmit, exis
                 // ✅ Validation
                 if (rosterFull) {
                   if (
-                    dropPlayerIds.length === 0 ||
+                    dropPlayerIds.length > 0 &&
                     dropPlayerIds.length < selectedPlayerIds.length
                   ) {
                     setValidationError('Must select equal number of players to drop.');

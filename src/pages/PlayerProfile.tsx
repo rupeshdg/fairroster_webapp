@@ -3,7 +3,8 @@ import { useEffect, useState , useRef } from 'react';
 import TradeDialog  from '../components/Dialog/TradeDialog'
 import RepoDialog  from '../components/Dialog/RepoDialog'
 import BidDialog from '../components/Dialog/BidDialog'
-import OfferDialog from '../components/Dialog/OfferDialog'
+import TradeOfferDialog from '../components/Dialog/TradeOfferDialog'
+import BorrowOfferDialog from '../components/Dialog/BorrowOfferDialog'
 import { getConfig } from '../Utils/config'
 import { useAppConfig } from '../context/ConfigProvider';
 import { getPlayerStatsHeader } from '../api/fsrApi'
@@ -24,7 +25,8 @@ const PlayerProfileScreen = () => {
   const [showTradeModal, setShowTradeModal] = useState(false);
   const [showRepoModal, setShowRepoModal] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
-  const [showOfferModal, setShowOfferModal] = useState(false);  
+  const [showTradeOfferModal, setShowTradeOfferModal] = useState(false);  
+  const [showBorrowOfferModal, setShowBorrowOfferModal] = useState(false);   
   const [askPrice, setAskPrice] = useState('');
   const [expiryDate, setExpiryDate] = useState<Date | null>(null);
   const {  order_type, app_locale } = getConfig();
@@ -157,15 +159,31 @@ const PlayerProfileScreen = () => {
             <div className="flex justify-center gap-4 mt-6">        
               <>
                 <button
-                  onClick={() => setShowOfferModal(true)}
+                  onClick={() => setShowTradeOfferModal(true)}
                   className="bg-orange-600 text-white px-4 py-2 rounded"
                 >
-                  Send Offer
+                  Send Trade Offer
                 </button>
-                {showOfferModal && (
-                  <OfferDialog
-                    onClose={() => setShowOfferModal(false)}
+                {showTradeOfferModal && (
+                  <TradeOfferDialog
+                    onClose={() => setShowTradeOfferModal(false)}
                     player={player}
+                    league_key={league_key}
+                    player_list={player_list}
+                  />
+                )}
+                <button
+                  onClick={() => setShowBorrowOfferModal(true)}
+                  className="bg-green-600 text-white px-4 py-2 rounded"
+                >
+                  Send Borrow Offer
+                </button>
+                {showBorrowOfferModal && (
+                  <BorrowOfferDialog
+                    onClose={() => setShowBorrowOfferModal(false)}
+                    player={player}
+                    league_key={league_key}
+                    player_list={player_list}
                   />
                 )}
                 </>
