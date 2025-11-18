@@ -29,6 +29,7 @@ const LoginPage = () => {
   const [emailError, setEmailError] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [stateError, setStateError] = useState('');
+  const [emailCheckTimeout, setEmailCheckTimeout] = useState<number | null>(null);
 
   // Get US states from config
   const usStates = (statesConfig as StatesConfig).countries
@@ -107,17 +108,30 @@ const LoginPage = () => {
     setUserChecked(false);
     setIsExistingUser(false);
     
+    // Clear existing timeout
+    if (emailCheckTimeout) {
+      clearTimeout(emailCheckTimeout);
+    }
+    
     if (newEmail.trim()) {
       const error = validateEmail(newEmail);
       setEmailError(error);
+      
+      // Auto-check user after 1 second of inactivity (debounce)
+      if (!error) {
+        const timeout = setTimeout(() => {
+          checkUserExists(newEmail);
+        }, 1000);
+        setEmailCheckTimeout(timeout);
+      }
     }
   };
 
-  // Check user on email blur
-  const handleEmailBlur = async () => {
-    const emailValidationError = validateEmail(email);
+  // Separate function to check if user exists
+  const checkUserExists = async (emailToCheck: string) => {
+    const emailValidationError = validateEmail(emailToCheck);
     
-    if (email && !emailValidationError) {
+    if (emailToCheck && !emailValidationError) {
       setCheckingUser(true);
       setError('');
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -129,7 +143,7 @@ const LoginPage = () => {
             'Content-Type': 'application/json',
             'X-Time-Zone': tz,
           },
-          body: JSON.stringify({ email })
+          body: JSON.stringify({ email: emailToCheck })
         });
 
         const data = await response.json();
@@ -142,6 +156,22 @@ const LoginPage = () => {
       } finally {
         setCheckingUser(false);
       }
+    }
+  };
+
+  // Check user on email blur (for desktop Tab key behavior)
+  const handleEmailBlur = async () => {
+    // Clear any pending timeout
+    if (emailCheckTimeout) {
+      clearTimeout(emailCheckTimeout);
+      setEmailCheckTimeout(null);
+    }
+    
+    const emailValidationError = validateEmail(email);
+    
+    // Only check if not already checked and email is valid
+    if (email && !emailValidationError && !userChecked && !checkingUser) {
+      await checkUserExists(email);
     }
   };
 
@@ -186,6 +216,15 @@ const LoginPage = () => {
     
     return emailValid && phoneValid && stateValid && agreement;
   };
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (emailCheckTimeout) {
+        clearTimeout(emailCheckTimeout);
+      }
+    };
+  }, [emailCheckTimeout]);
 
   const handleSubmit = async () => {
     setError('');
