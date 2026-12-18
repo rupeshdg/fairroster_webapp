@@ -2,8 +2,7 @@ import axios from 'axios';
 import { getApiBaseURL } from './Utils/helper';
 
 const api = axios.create({
-  //baseURL: 'https://api.example.com',
-  baseURL:`${getApiBaseURL()}`,
+  baseURL: getApiBaseURL(),
   withCredentials: true,
 });
 

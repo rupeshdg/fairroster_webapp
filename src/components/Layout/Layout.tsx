@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
-import FSELogo256 from '../../assets/fse_logo_512.png'
+import { ArrowLeftRight } from 'lucide-react';
 
 const Layout = () => {
   const containerClass = isMobile ? 'w-full max-w-full px-2' : 'w-[60%] mx-auto';
@@ -12,10 +12,9 @@ const Layout = () => {
       <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b shadow-sm">
         <div className="w-full max-w-full">
         <div className={`${containerClass} py-3 flex justify-center items-center gap-2 sm:gap-4`}>
-            <img 
-              src={FSELogo256}
-              alt="Fantasy Sport Exchange"
-              className="h-8 w-8 sm:h-10 sm:w-10 object-contain"
+            <ArrowLeftRight
+              aria-hidden="true"
+              className="h-8 w-8 sm:h-10 sm:w-10 text-purple-700"
             />
             <span className="text-base sm:text-xl font-semibold text-purple-700">
               Welcome to Fantasy Sport Exchange

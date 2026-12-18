@@ -1,14 +1,15 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import { getApiBaseURL  } from './src/Utils/helper';
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      //demo env
-      //'/auth': 'https://api.example.com'
-      '/auth': `${getApiBaseURL()}`    
-    }
-  }
+export default defineConfig(({ mode }) => {
+  // Load VITE_* variables from .env, .env.local, .env.[mode], etc.
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const apiBaseUrl = env.VITE_API_BASE_URL;
+
+  return {
+    plugins: [react()],
+    server: {
+      proxy: apiBaseUrl ? { '/auth': apiBaseUrl } : undefined,
+    },
+  };
 });

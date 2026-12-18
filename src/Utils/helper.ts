@@ -1,13 +1,17 @@
 import { jwtDecode } from 'jwt-decode';
 
-export function getApiBaseURL() {
-  //demo env  
-  //let sUrl = "https://api.example.com";
-  //let sUrl = "https://api.example.com";
-  
-  //dev env
-  let sUrl = "https://api.example.com";
-  return sUrl;
+/**
+ * Base URL of the backend API, read from the VITE_API_BASE_URL environment
+ * variable (see .env.example). Set it in .env.local for development, or in
+ * your build environment for production.
+ */
+export function getApiBaseURL(): string {
+  const url = import.meta.env.VITE_API_BASE_URL;
+  if (!url) {
+    console.error('VITE_API_BASE_URL is not set. Copy .env.example to .env.local and set it.');
+    return '';
+  }
+  return url.replace(/\/+$/, '');
 }
 
 export function getApiHeader() {
